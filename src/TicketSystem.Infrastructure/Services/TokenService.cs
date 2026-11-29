@@ -16,7 +16,6 @@ public class TokenService(JwtSettings settings, TimeProvider timeProvider) : ITo
         var expires = timeProvider.GetUtcNow().UtcDateTime
             .AddMinutes(settings.ExpiresMinutes);
 
-        // JWT 只保留身份所需的基础信息；权限由服务端从 Redis/数据库动态校验。
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),

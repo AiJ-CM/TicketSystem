@@ -13,14 +13,12 @@ public class TicketAuditLogBuilder(TimeProvider timeProvider) : IAuditLogBuilder
 
         return (entry.State, entry) switch
         {
-            // 新增工单
             (EntityState.Added, _) => BuildAudit(a =>
             {
                 a.Action = TicketAuditAction.Created;
                 a.BusinessNote = $"创建了工单（操作人ID: {operatorId}）";
             }),
 
-            // 状态变更
             (EntityState.Modified, var e) when e.Property(nameof(Ticket.Status)).IsModified =>
                 BuildAudit(a =>
                 {
@@ -33,7 +31,6 @@ public class TicketAuditLogBuilder(TimeProvider timeProvider) : IAuditLogBuilder
                     a.BusinessNote = $"工单《{ticket.Title}》状态由 {oldStatus} 变更为 {ticket.Status}";
                 }),
 
-            // 指派人变更
             (EntityState.Modified, var e) when e.Property(nameof(Ticket.AssigneeId)).IsModified =>
                 BuildAudit(a =>
                 {

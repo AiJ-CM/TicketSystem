@@ -10,15 +10,6 @@ public class DeleteTicketCommandHandler(ITicketingDbContext context) : IRequestH
 
         context.Tickets.Remove(ticket);
 
-        // 3. 写入审计日志
-        //var audit = new TicketAudit
-        //{
-        //    TicketId = command.TicketId,
-        //    OperatorId = command.OperatorId,
-        //    Action = TicketAuditAction.Deleted,
-        //    BusinessNote = $"软删除了工单（操作人ID: {command.OperatorId}）",
-        //    CreatedAt = DateTime.UtcNow,
-        //};
 
         await context.SaveChangesAsync(ct);
     }

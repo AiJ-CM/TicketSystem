@@ -14,7 +14,6 @@ public class DynamicPolicyProvider(
             return base.GetPolicyAsync(policyName);
         }
 
-        // 策略名中去除前缀后就是权限标识，例如 permission:ticket:create。
         var permission = policyName[RequirePermissionAttribute.PolicyPrefix.Length..];
         var policy = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()

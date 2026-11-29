@@ -36,17 +36,14 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
             .HasMaxLength(50);
 
 
-        // 关键：把 RowVersion 配置成 SQL Server 的 rowversion 并发令牌
         builder.Property(t => t.RowVersion)
             .IsRowVersion();
 
-        // 👇 配置外键约束
         builder.HasOne(t => t.Creator)
                .WithMany(u => u.CreatedTickets)
                .HasForeignKey(t => t.CreatorId)
                .OnDelete(DeleteBehavior.Restrict);
 
-        // 2. 负责人 (Assignee) - 可以为空 (IsRequired(false))
         builder.HasOne(t => t.Assignee)
                .WithMany(u => u.AssignedTickets)
                .HasForeignKey(t => t.AssigneeId)

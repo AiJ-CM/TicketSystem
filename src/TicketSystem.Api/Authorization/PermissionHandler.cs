@@ -12,11 +12,9 @@ public class PermissionHandler(
 {
     private static readonly DistributedCacheEntryOptions CacheOptions = new()
     {
-        // 权限变更后，最多约一分钟内生效；可按部署要求缩短为秒级。
         AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60)
     };
 
-    // 有界分段锁避免同一进程内相同权限缓存键并发回源。
     private static readonly SemaphoreSlim[] CacheLocks = [.. Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1))];
 
     protected override async Task HandleRequirementAsync(
@@ -46,7 +44,6 @@ public class PermissionHandler(
 
         if (!string.IsNullOrEmpty(cachedPermissions))
         {
-            // Redis 命中时直接使用缓存，不再读取 JWT 中的权限 Claims。
             permissions = DeserializePermissions(cachedPermissions);
         }
         else
@@ -57,7 +54,6 @@ public class PermissionHandler(
 
             try
             {
-                // 等待锁期间其他请求可能已完成回源，因此需要再次检查缓存。
                 cachedPermissions = await cache.GetStringAsync(cacheKey, cancellationToken);
                 if (!string.IsNullOrEmpty(cachedPermissions))
                 {
@@ -65,7 +61,6 @@ public class PermissionHandler(
                 }
                 else
                 {
-                    // Redis 未命中时从数据库查询用户角色及权限，并回写缓存。
                     var permissionCodes = await permissionProvider.GetPermissionCodesAsync(userId, cancellationToken);
                     permissions = permissionCodes.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
                     await cache.SetStringAsync(

@@ -7,13 +7,10 @@ public class GetTicketQueryTests
     [Fact]
     public void Constructor_Should_Retain_Ticket_Id()
     {
-        // Arrange
         const long ticketId = 42L;
 
-        // Act
         var query = new GetTicketQuery(ticketId);
 
-        // Assert
         query.Id.Should().Be(ticketId);
     }
 }

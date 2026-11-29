@@ -19,7 +19,6 @@ public class AuditableEntityInterceptor(
             var allEntries = ticketContext.ChangeTracker.Entries().ToList();
             if (allEntries?.Count > 0 && allEntries.Any(e => e.Entity is not TicketAudit && e.Entity is not User))
             {
-                // 统一上下文：一次保存内时间戳、用户完全一致
                 var now = timeProvider.GetUtcNow().UtcDateTime;
                 var user = currentUser.UserName;
                 var userId = currentUser.UserId;

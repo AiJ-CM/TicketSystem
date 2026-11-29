@@ -11,7 +11,6 @@ public class GetTicketQueryHandlerTests
     [Fact]
     public async Task Handle_Should_Return_Ticket_Details_With_Creator_And_Assignee()
     {
-        // Arrange
         var fixture = new Fixture();
         var assignee = fixture.Build<User>()
             .With(x => x.Id, 202)
@@ -43,10 +42,8 @@ public class GetTicketQueryHandlerTests
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
         var handler = new GetTicketQueryHandler(database.Object);
 
-        // Act
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
-        // Assert
         result.Id.Should().Be(ticket.Id);
         result.TicketNo.Should().Be("TK-00017");
         result.Title.Should().Be("Payment failed");
@@ -61,7 +58,6 @@ public class GetTicketQueryHandlerTests
     [Fact]
     public async Task Handle_Should_Return_Null_Assignee_When_Ticket_Is_Unassigned()
     {
-        // Arrange
         var fixture = new Fixture();
         var ticket = fixture.Build<Ticket>()
             .With(x => x.Id, 18)
@@ -77,10 +73,8 @@ public class GetTicketQueryHandlerTests
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
         var handler = new GetTicketQueryHandler(database.Object);
 
-        // Act
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
-        // Assert
         result.Id.Should().Be(ticket.Id);
         result.Title.Should().Be("Unassigned ticket");
         result.AssigneeId.Should().BeNull();
@@ -90,16 +84,13 @@ public class GetTicketQueryHandlerTests
     [Fact]
     public async Task Handle_Should_Throw_BusinessException_When_Ticket_Does_Not_Exist()
     {
-        // Arrange
         const long missingTicketId = 404L;
         var database = new Mock<ITicketingDbContext>();
         database.Setup(context => context.Tickets).ReturnsDbSet([]);
         var handler = new GetTicketQueryHandler(database.Object);
 
-        // Act
         var act = () => handler.Handle(new GetTicketQuery(missingTicketId), CancellationToken.None);
 
-        // Assert
         var exception = await act.Should().ThrowAsync<BusinessException>();
         exception.Which.ErrorCode.Should().Be(ErrorCodeEnum.TicketNotFound.ToString());
         exception.Which.Message.Should().Contain(missingTicketId.ToString());

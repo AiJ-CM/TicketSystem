@@ -9,7 +9,6 @@ public class Ticket : AuditEntity
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public TicketStatus Status { get; set; } = TicketStatus.Open;
-    // 关联用户
     public long CreatorId { get; set; }
     public long? AssigneeId { get; set; }
     public TicketType TicketType { get; set; }

@@ -10,7 +10,6 @@ public class CreateTicketCommandHandlerTests
     [Fact]
     public async Task Handle_Should_Create_Ticket_With_Current_User_And_Return_Id()
     {
-        // Arrange
         const long currentUserId = 1001L;
         const long generatedTicketId = 27L;
         var database = new Mock<ITicketingDbContext>();
@@ -36,10 +35,8 @@ public class CreateTicketCommandHandlerTests
             TicketPriority.High);
         using var cancellationSource = new CancellationTokenSource();
 
-        // Act
         var result = await handler.Handle(command, cancellationSource.Token);
 
-        // Assert
         result.Should().Be(generatedTicketId);
         addedTicket.Should().NotBeNull();
         addedTicket!.Title.Should().Be("Payment failed");
@@ -55,7 +52,6 @@ public class CreateTicketCommandHandlerTests
     [Fact]
     public async Task Handle_Should_Propagate_Save_Failure()
     {
-        // Arrange
         var database = new Mock<ITicketingDbContext>();
         var currentUser = new Mock<ICurrentUser>();
         currentUser.Setup(user => user.UserId).Returns(1001L);
@@ -70,10 +66,8 @@ public class CreateTicketCommandHandlerTests
             TicketType.Bug,
             TicketPriority.High);
 
-        // Act
         var act = () => handler.Handle(command, CancellationToken.None);
 
-        // Assert
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("Database unavailable");
         database.Verify(context => context.Tickets.Add(It.IsAny<Ticket>()), Times.Once);

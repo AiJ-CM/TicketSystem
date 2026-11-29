@@ -6,7 +6,6 @@ public class DbUserPermissionProvider(ITicketingDbContext db) : IUserPermissionP
         long userId,
         CancellationToken cancellationToken = default)
     {
-        // 从用户角色及角色下的权限表联查，数据库结果去重后用于 Redis 回写。
         var permissionCodes = await db.Users
             .AsNoTracking()
             .Where(user => user.Id == userId && user.IsActive)
