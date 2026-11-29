@@ -1,4 +1,5 @@
-﻿using TicketSystem.Application.Common.Interfaces;
+﻿using TicketSystem.Application.Common.Exceptions;
+using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Tickets.Commands.DeleteTicket;
 using TicketSystem.Domain.Entities;
 
@@ -46,7 +47,8 @@ public class DeleteTicketCommandHandlerTests
 
         var act = () => handler.Handle(new DeleteTicketCommand(41), CancellationToken.None);
 
-        await act.Should().ThrowAsync<KeyNotFoundException>().WithMessage("????????");
+        await act.Should().ThrowAsync<KeyNotFoundException>()
+            .WithMessage(ExceptionMessages.TicketNotFoundKey);
         context.Verify(x => x.Tickets.Remove(It.IsAny<Ticket>()), Times.Never);
         context.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }

@@ -25,7 +25,7 @@ public class SubmitResolutionCommandHandlerTests
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
         var handler = new SubmitResolutionCommandHandler(context.Object);
 
-        await handler.Handle(new SubmitResolutionCommand(51, "????"), CancellationToken.None);
+        await handler.Handle(new SubmitResolutionCommand(51, "Resolution details"), CancellationToken.None);
 
         ticket.Status.Should().Be(TicketStatus.Resolved);
         context.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -38,9 +38,10 @@ public class SubmitResolutionCommandHandlerTests
         context.Setup(x => x.Tickets).ReturnsDbSet(Array.Empty<Ticket>());
         var handler = new SubmitResolutionCommandHandler(context.Object);
 
-        var act = () => handler.Handle(new SubmitResolutionCommand(404, "????"), CancellationToken.None);
+        var act = () => handler.Handle(new SubmitResolutionCommand(404, "Resolution details"), CancellationToken.None);
 
-        await act.Should().ThrowAsync<KeyNotFoundException>().WithMessage("????????");
+        await act.Should().ThrowAsync<KeyNotFoundException>()
+            .WithMessage(ExceptionMessages.TicketNotFoundKey);
         context.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -61,7 +62,7 @@ public class SubmitResolutionCommandHandlerTests
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
         var handler = new SubmitResolutionCommandHandler(context.Object);
 
-        var act = () => handler.Handle(new SubmitResolutionCommand(51, "????"), CancellationToken.None);
+        var act = () => handler.Handle(new SubmitResolutionCommand(51, "Resolution details"), CancellationToken.None);
 
         await act.Should().ThrowAsync<BusinessException>().Where(e => e.ErrorCode == ErrorCodeEnum.InvalidStatusTransition.ToString());
         ticket.Status.Should().Be(TicketStatus.Closed);
