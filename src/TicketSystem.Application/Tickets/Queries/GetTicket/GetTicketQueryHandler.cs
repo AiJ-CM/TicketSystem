@@ -12,7 +12,7 @@ public class GetTicketQueryHandler(ITicketingDbContext context) : IRequestHandle
             .FirstOrDefaultAsync(t => t.Id == request.Id, cancellationToken);
 
         return ticket is null
-            ? throw new BusinessException($"工单 {request.Id} 不存在", ErrorCodeEnum.TicketNotFound)
+            ? throw new BusinessException(string.Format(ExceptionMessages.TicketNotFoundFormat, request.Id), ErrorCodeEnum.TicketNotFound)
             : TicketMapper.ToDtoWithUserInfo(ticket);
     }
 }

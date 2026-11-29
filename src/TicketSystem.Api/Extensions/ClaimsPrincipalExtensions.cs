@@ -10,7 +10,7 @@ public static class ClaimsPrincipalExtensions
         var claim = user.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrWhiteSpace(claim) || !long.TryParse(claim, out var userId))
-            throw new BusinessException("当前用户身份凭证无效，请重新登录。", ErrorCodeEnum.Unauthorized);
+            throw new BusinessException(ExceptionMessages.InvalidUserCredential, ErrorCodeEnum.Unauthorized);
 
         return userId;
     }
@@ -19,7 +19,7 @@ public static class ClaimsPrincipalExtensions
     {
         var claim = user.FindFirstValue(ClaimTypes.Name);
         if (string.IsNullOrWhiteSpace(claim))
-            throw new BusinessException("当前用户缺少用户名凭证，请重新登录。", ErrorCodeEnum.Unauthorized);
+            throw new BusinessException(ExceptionMessages.MissingUsernameClaim, ErrorCodeEnum.Unauthorized);
         return claim;
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace TicketSystem.Infrastructure.AuditBuilders;
+﻿using TicketSystem.Application.Common.Exceptions;
+
+namespace TicketSystem.Infrastructure.AuditBuilders;
 
 public class TicketAuditLogBuilder(TimeProvider timeProvider) : IAuditLogBuilder
 {
@@ -7,7 +9,7 @@ public class TicketAuditLogBuilder(TimeProvider timeProvider) : IAuditLogBuilder
     public TicketAudit? BuildAuditLog(EntityEntry entry, long operatorId)
     {
         var ticket = entry.Entity as Ticket
-            ?? throw new InvalidOperationException("TicketAuditLogBuilder 仅适用于 Ticket 实体");
+            ?? throw new InvalidOperationException(ExceptionMessages.TicketAuditBuilderWrongEntity);
 
         return (entry.State, entry) switch
         {

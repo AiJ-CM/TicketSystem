@@ -7,7 +7,7 @@ public class UpdateTicketStatusCommandHandler(ITicketingDbContext context) : IRe
     public async Task Handle(UpdateTicketStatusCommand command, CancellationToken cancellationToken)
     {
         var ticket = await context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, cancellationToken)
-            ?? throw new BusinessException("工单不存在", ErrorCodeEnum.TicketNotFound);
+            ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var oldStatus = ticket.Status;
         var (isAllowed, errorCode, message) = TicketStatusTransition.TryTransition(oldStatus, command.NewStatus);

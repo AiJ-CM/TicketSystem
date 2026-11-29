@@ -7,14 +7,14 @@ public class AssignTicketCommandHandler(ITicketingDbContext context) : IRequestH
         var ticket = await context.Tickets
             .Include(t => t.Assignee)
             .FirstOrDefaultAsync(t => t.Id == request.TicketId, cancellationToken)
-            ?? throw new BusinessException("工单不存在", ErrorCodeEnum.TicketNotFound);
+            ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var user = await context.Users.FirstOrDefaultAsync(u => u.Id == request.AssigneeId, cancellationToken)
-            ?? throw new BusinessException("用户不存在", ErrorCodeEnum.UserNotFound);
+            ?? throw new BusinessException(ExceptionMessages.UserNotFound, ErrorCodeEnum.UserNotFound);
 
         if (ticket.AssigneeId == request.AssigneeId)
         {
-            throw new BusinessException("工单已指派给该用户", ErrorCodeEnum.TicketAlreadyAssigned);
+            throw new BusinessException(ExceptionMessages.TicketAlreadyAssigned, ErrorCodeEnum.TicketAlreadyAssigned);
         }
 
         ticket.AssigneeId = request.AssigneeId;

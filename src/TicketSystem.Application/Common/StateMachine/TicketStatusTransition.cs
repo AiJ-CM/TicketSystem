@@ -55,10 +55,10 @@ public static class TicketStatusTransition
     public static (bool IsAllowed, ErrorCodeEnum ErrorCode, string Message) TryTransition(TicketStatus from, TicketStatus to)
     {
         if (from == to)
-            return (false, ErrorCodeEnum.StatusNotChanged, $"工单当前已经是 {from} 状态，无需重复变更");
+            return (false, ErrorCodeEnum.StatusNotChanged, string.Format(ExceptionMessages.TicketStatusNotChangedFormat, from));
 
         if (!CanTransition(from, to))
-            return (false, ErrorCodeEnum.InvalidStatusTransition, $"非法状态流转：不允许从 {from} 变更为 {to}");
+            return (false, ErrorCodeEnum.InvalidStatusTransition, string.Format(ExceptionMessages.InvalidTicketStatusTransitionFormat, from, to));
 
         return (true, ErrorCodeEnum.Unknown, string.Empty);
     }

@@ -7,7 +7,7 @@ public class CloseTicketCommandHandler(ITicketingDbContext context, TimeProvider
     public async Task Handle(CloseTicketCommand command, CancellationToken ct)
     {
         var ticket = await context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
-            ?? throw new BusinessException("工单不存在", ErrorCodeEnum.TicketNotFound);
+            ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var oldStatus = ticket.Status;
         var (isAllowed, errorCode, message) = TicketStatusTransition.TryTransition(oldStatus, TicketStatus.Closed);

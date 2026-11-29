@@ -9,13 +9,16 @@ public class RegisterCommandHandler(ITicketingDbContext db, TimeProvider timePro
     {
         if (await db.Users.AnyAsync(u => string.Equals(u.UserName, request.Username, StringComparison.OrdinalIgnoreCase), ct))
         {
-            throw new BusinessException("Username already exists.", ErrorCodeEnum.UserCodeDuplicate);
+            throw new BusinessException(ExceptionMessages.UsernameAlreadyExists, ErrorCodeEnum.UserCodeDuplicate);
         }
 
         if (await db.Users.AnyAsync(u => string.Equals(u.Email, request.Email, StringComparison.OrdinalIgnoreCase), ct))
         {
-            throw new BusinessException("Email is already registered.", ErrorCodeEnum.EmailDuplicate);
+            throw new BusinessException(ExceptionMessages.EmailAlreadyRegistered, ErrorCodeEnum.EmailDuplicate);
         }
+
+        var userRole = await db.Roles.FirstOrDefaultAsync(role => role.RoleName == UserRole.User.ToString(), ct)
+            ?? throw new InvalidOperationException(string.Format(ExceptionMessages.UserRoleNotConfiguredFormat, UserRole.User));
 
         var user = new User
         {
@@ -26,6 +29,7 @@ public class RegisterCommandHandler(ITicketingDbContext db, TimeProvider timePro
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
             CreatedBy = request.Username,
         };
+        user.Roles.Add(userRole);
 
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);

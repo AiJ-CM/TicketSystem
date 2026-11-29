@@ -6,7 +6,7 @@ public class DeleteTicketCommandHandler(ITicketingDbContext context) : IRequestH
     {
         var ticket = await context.Tickets
             .FirstOrDefaultAsync(t => t.Id == command.TicketId && !t.IsDeleted, ct)
-            ?? throw new KeyNotFoundException("未找到指定的工单");
+            ?? throw new KeyNotFoundException(ExceptionMessages.TicketNotFoundKey);
 
         context.Tickets.Remove(ticket);
 

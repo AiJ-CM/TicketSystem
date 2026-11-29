@@ -5,7 +5,7 @@ public class CreateCommentCommandHandler(ITicketingDbContext context, ICurrentUs
     public async Task<long> Handle(CreateCommentCommand command, CancellationToken ct)
     {
         var ticket = await context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
-            ?? throw new BusinessException("工单不存在", ErrorCodeEnum.TicketNotFound);
+            ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var comment = new TicketComment
         {

@@ -12,5 +12,5 @@ public class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUse
 
     private ClaimsPrincipal User =>
         httpContextAccessor.HttpContext?.User
-        ?? throw new BusinessException("当前HTTP上下文或用户为空", ErrorCodeEnum.Unauthorized);
+        ?? throw new BusinessException(ExceptionMessages.CurrentHttpContextOrUserIsNull, ErrorCodeEnum.Unauthorized);
 }

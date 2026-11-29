@@ -8,7 +8,7 @@ public class SubmitResolutionCommandHandler(ITicketingDbContext context) : IRequ
     {
         var ticket = await context.Tickets
             .FirstOrDefaultAsync(t => t.Id == command.TicketId && !t.IsDeleted, ct)
-            ?? throw new KeyNotFoundException("未找到指定的工单");
+            ?? throw new KeyNotFoundException(ExceptionMessages.TicketNotFoundKey);
 
         var oldStatus = ticket.Status;
         var newStatus = TicketStatus.Resolved;

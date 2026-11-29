@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using TicketSystem.Application.Common.Exceptions;
 using TicketSystem.Application.Common.Models;
 
 namespace TicketSystem.Api.Extensions;
@@ -21,7 +22,7 @@ public static class UseCustomStatusCodePagesExtensions
             {
                 404 => ("NotFound", "请求的资源不存在"),
                 405 => ("MethodNotAllowed", "请求方法不被允许"),
-                _ => throw new Exception("Unhandled status code in CustomStatusCodePages")
+                _ => throw new Exception(ExceptionMessages.UnhandledStatusCode)
             };
 
             var requestId = context.HttpContext.TraceIdentifier;

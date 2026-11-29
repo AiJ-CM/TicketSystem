@@ -14,7 +14,7 @@ public class LoginQueryHandler(
 
         if (user is null || !user.IsActive || !Verify(request.Password, user.PasswordHash))
         {
-            throw new BusinessException("Invalid username or password", ErrorCodeEnum.LoginFailed);
+            throw new BusinessException(ExceptionMessages.InvalidUsernameOrPassword, ErrorCodeEnum.LoginFailed);
         }
 
         var token = tokenService.CreateToken(user);

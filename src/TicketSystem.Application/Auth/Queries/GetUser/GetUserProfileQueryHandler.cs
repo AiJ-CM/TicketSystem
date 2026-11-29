@@ -12,7 +12,7 @@ public class GetUserProfileQueryHandler(ITicketingDbContext context, ICurrentUse
 
         return user is null
             ? throw new BusinessException(
-                $"User with id '{currentUser.UserId}' not found.",
+                string.Format(ExceptionMessages.UserProfileNotFoundFormat, currentUser.UserId),
                 errorCode: ErrorCodeEnum.UserNotFound
             )
             : UserProfileMapper.ToProfileDto(user);
