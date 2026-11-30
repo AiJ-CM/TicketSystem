@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using TicketSystem.Application.Auth.Commands.Register;
+using TicketSystem.Application.Auth.Queries.GetMyPermissions;
 using TicketSystem.Application.Auth.Queries.GetUser;
 using TicketSystem.Application.Auth.Queries.Login;
 
@@ -35,5 +36,14 @@ public class AuthController(IMediator mediator) : ControllerBase
         var user = await mediator.Send(new GetUserProfileQuery(), cancellationToken);
 
         return Ok(user);
+    }
+
+    [HttpGet("permissions")]
+    [Authorize]
+    public async Task<IActionResult> GetPermissions(CancellationToken cancellationToken)
+    {
+        var permissions = await mediator.Send(new GetMyPermissionsQuery(), cancellationToken);
+
+        return Ok(permissions);
     }
 }

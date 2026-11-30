@@ -7,12 +7,12 @@ public class RegisterCommandHandler(ITicketingDbContext db, TimeProvider timePro
     public async Task<long> Handle(
         RegisterCommand request, CancellationToken ct)
     {
-        if (await db.Users.AnyAsync(u => string.Equals(u.UserName, request.Username, StringComparison.OrdinalIgnoreCase), ct))
+        if (await db.Users.AnyAsync(u => u.UserName == request.Username, ct))
         {
             throw new BusinessException(ExceptionMessages.UsernameAlreadyExists, ErrorCodeEnum.UserCodeDuplicate);
         }
 
-        if (await db.Users.AnyAsync(u => string.Equals(u.Email, request.Email, StringComparison.OrdinalIgnoreCase), ct))
+        if (await db.Users.AnyAsync(u => u.Email == request.Email, ct))
         {
             throw new BusinessException(ExceptionMessages.EmailAlreadyRegistered, ErrorCodeEnum.EmailDuplicate);
         }

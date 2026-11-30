@@ -7,12 +7,12 @@ public class CreateUserCommandHandler(ITicketingDbContext db, TimeProvider timeP
 {
     public async Task<long> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
-        if (await db.Users.AnyAsync(user => string.Equals(user.UserName, request.Username, StringComparison.OrdinalIgnoreCase), cancellationToken))
+        if (await db.Users.AnyAsync(user => user.UserName == request.Username, cancellationToken))
         {
             throw new BusinessException(ExceptionMessages.UsernameAlreadyExists, ErrorCodeEnum.UserCodeDuplicate);
         }
 
-        if (await db.Users.AnyAsync(user => string.Equals(user.Email, request.Email, StringComparison.OrdinalIgnoreCase), cancellationToken))
+        if (await db.Users.AnyAsync(user => user.Email == request.Email, cancellationToken))
         {
             throw new BusinessException(ExceptionMessages.EmailAlreadyRegistered, ErrorCodeEnum.EmailDuplicate);
         }

@@ -17,7 +17,12 @@ public class AuditableEntityInterceptor(
         if (eventData.Context is TicketingDbContext ticketContext)
         {
             var allEntries = ticketContext.ChangeTracker.Entries().ToList();
-            if (allEntries?.Count > 0 && allEntries.Any(e => e.Entity is not TicketAudit && e.Entity is not User))
+            var hasAuditableChanges = allEntries.Any(entry =>
+                entry.Entity is BaseEntity
+                && entry.Entity is not User
+                && entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+
+            if (hasAuditableChanges)
             {
                 var now = timeProvider.GetUtcNow().UtcDateTime;
                 var user = currentUser.UserName;
