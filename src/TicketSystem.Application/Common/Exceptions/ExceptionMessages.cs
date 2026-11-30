@@ -7,6 +7,7 @@ public static class ExceptionMessages
     public const string UserRoleNotConfiguredFormat = "The {0} role is not configured.";
     public const string InvalidUsernameOrPassword = "Invalid username or password";
     public const string UserProfileNotFoundFormat = "User with id '{0}' not found.";
+    public const string RequestedRolesNotFound = "One or more requested roles were not found.";
 
     public const string TicketNotFound = "Ticket not found.";
     public const string TicketNotFoundFormat = "Ticket {0} was not found.";

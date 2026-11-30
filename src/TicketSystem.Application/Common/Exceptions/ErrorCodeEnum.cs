@@ -19,5 +19,6 @@ public enum ErrorCodeEnum
     InvalidTicketState,
     StatusNotChanged,
     InvalidStatusTransition,
-    TicketAlreadyAssigned
+    TicketAlreadyAssigned,
+    RoleNotFound
 }
