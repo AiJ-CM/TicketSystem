@@ -21,6 +21,19 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, Time
     {
         var requestId = httpContext.TraceIdentifier ?? Guid.NewGuid().ToString("N")[..8];
 
+        if (exception is OperationCanceledException || httpContext.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogInformation(
+                "Request {RequestId} was canceled at {Time}",
+                requestId,
+                timeProvider.GetUtcNow().UtcDateTime);
+
+            if (!httpContext.Response.HasStarted)
+                httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+
+            return true;
+        }
+
         logger.LogError(
             exception,
             "Request {RequestId} failed at {Time} with {StatusCode}",
