@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using TicketSystem.Api.Controllers;
 using TicketSystem.Application.Auth.Dtos;
 using TicketSystem.Application.Auth.Queries.GetUser;
+using TicketSystem.Application.Common.Models;
 
 namespace TicketSystem.Application.UnitTests.Api.Controllers;
 
@@ -31,8 +32,8 @@ public class AuthControllerTests
 
         var result = await controller.GetProfile(cancellationToken);
 
-        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
-        okResult.Value.Should().BeSameAs(profile);
+        result.Value.Should().BeOfType<ApiResult<UserProfileDto>>()
+            .Which.Data.Should().BeSameAs(profile);
         mediator.Verify(
             x => x.Send(It.IsAny<GetUserProfileQuery>(), cancellationToken),
             Times.Once);

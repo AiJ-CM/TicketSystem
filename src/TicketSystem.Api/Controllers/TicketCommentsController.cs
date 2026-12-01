@@ -1,7 +1,9 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using TicketSystem.Application.Comments.Commands.CreateComment;
+using TicketSystem.Application.Comments.Dtos;
 using TicketSystem.Application.Comments.Queries.GetComments;
+using TicketSystem.Application.Common.Models;
 
 namespace TicketSystem.Api.Controllers;
 
@@ -12,17 +14,17 @@ public class TicketCommentsController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
     [RequirePermission("comment:create")]
-    public async Task<IActionResult> CreateComment(CreateCommentCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<long>>> CreateComment(CreateCommentCommand command, CancellationToken cancellationToken)
     {
         var id = await mediator.Send(command, cancellationToken);
-        return CreatedAtAction(nameof(GetComments), new { ticketId = command.TicketId }, new { id });
+        return CreatedAtAction(nameof(GetComments), new { ticketId = command.TicketId }, ApiResult<long>.Success(id));
     }
 
     [HttpGet("{ticketId}")]
     [RequirePermission("comment:read")]
-    public async Task<IActionResult> GetComments(long ticketId, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<IEnumerable<CommentDto>>>> GetComments(long ticketId, CancellationToken cancellationToken)
     {
         var comments = await mediator.Send(new GetCommentsByTicketIdQuery(ticketId), cancellationToken);
-        return Ok(comments);
+        return ApiResult<IEnumerable<CommentDto>>.Success(comments);
     }
 }

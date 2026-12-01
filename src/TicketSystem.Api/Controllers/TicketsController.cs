@@ -22,74 +22,74 @@ public class TicketsController(IMediator mediator) : ControllerBase
 {
     [HttpPost("createTicket")]
     [RequirePermission("ticket:create")]
-    public async Task<ActionResult<long>> CreateTicket(CreateTicketCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<long>>> CreateTicket(CreateTicketCommand command, CancellationToken cancellationToken)
     {
         var id = await mediator.Send(command, cancellationToken);
-        return CreatedAtAction(nameof(GetTicket), new { id }, id);
+        return CreatedAtAction(nameof(GetTicket), new { id }, ApiResult<long>.Success(id));
     }
 
     [HttpGet("{id}")]
     [RequirePermission("ticket:read")]
-    public async Task<ActionResult<TicketDto>> GetTicket(long id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<TicketDto>>> GetTicket(long id, CancellationToken cancellationToken)
     {
         var query = new GetTicketQuery(id);
         var ticketDto = await mediator.Send(query, cancellationToken);
-        return Ok(ticketDto);
+        return ApiResult<TicketDto>.Success(ticketDto);
     }
 
     [HttpPost("assign")]
     [RequirePermission("ticket:assign")]
-    public async Task<IActionResult> Assign(AssignTicketCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<object>>> Assign(AssignTicketCommand command, CancellationToken cancellationToken)
     {
         await mediator.Send(command, cancellationToken);
-        return Ok();
+        return ApiResult<object>.Success(null);
     }
 
     [HttpPost("updateStatus")]
     [RequirePermission("ticket:update")]
-    public async Task<IActionResult> UpdateStatus(UpdateTicketStatusCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<object>>> UpdateStatus(UpdateTicketStatusCommand command, CancellationToken cancellationToken)
     {
         await mediator.Send(command, cancellationToken);
-        return Ok();
+        return ApiResult<object>.Success(null);
     }
 
     [HttpPost("list")]
     [RequirePermission("ticket:read")]
-    public async Task<ActionResult<PagedList<TicketDto>>> GetTickets(GetTicketListQuery query, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<PagedList<TicketDto>>>> GetTickets(GetTicketListQuery query, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(query, cancellationToken);
-        return Ok(result);
+        return ApiResult<PagedList<TicketDto>>.Success(result);
     }
 
     [HttpPost("submitResolution")]
     [RequirePermission("ticket:update")]
-    public async Task<IActionResult> SubmitResolution(SubmitResolutionCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<object>>> SubmitResolution(SubmitResolutionCommand command, CancellationToken cancellationToken)
     {
         await mediator.Send(command, cancellationToken);
-        return NoContent();
+        return ApiResult<object>.Success(null);
     }
 
     [HttpPost("close")]
     [RequirePermission("ticket:update")]
-    public async Task<IActionResult> Close(CloseTicketCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<object>>> Close(CloseTicketCommand command, CancellationToken cancellationToken)
     {
         await mediator.Send(command, cancellationToken);
-        return NoContent();
+        return ApiResult<object>.Success(null);
     }
 
     [HttpDelete("{id}")]
     [RequirePermission("ticket:delete")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<object>>> Delete(long id, CancellationToken cancellationToken)
     {
         await mediator.Send(new DeleteTicketCommand(id), cancellationToken);
-        return NoContent();
+        return ApiResult<object>.Success(null);
     }
 
     [HttpGet("audits/{id}")]
     [RequirePermission("ticket:audit")]
-    public async Task<ActionResult<IEnumerable<AuditDto>>> GetAudits(long id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResult<IEnumerable<AuditDto>>>> GetAudits(long id, CancellationToken cancellationToken)
     {
         var audits = await mediator.Send(new GetTicketAuditsQuery(id), cancellationToken);
-        return Ok(audits);
+        return ApiResult<IEnumerable<AuditDto>>.Success(audits);
     }
 }
