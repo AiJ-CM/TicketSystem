@@ -1,10 +1,19 @@
 import { useState, type FormEvent } from 'react'
-import { useAppDispatch, useAppSelector } from './app/hooks'
-import { clearAuthError, loginUser, logout, registerUser } from './features/auth/authSlice'
+import { useAppDispatch, useAppSelector } from '../../../shared/hooks/useAppStore'
+import { BrandMark } from '../../../shared/components/BrandMark'
+import { APP_NAME } from '../../../shared/constants/app'
+import { cn } from '../../../shared/utils/cn'
+import { clearAuthError, loginUser, registerUser } from '../authSlice'
 
 type FormMode = 'login' | 'register'
 
-function App() {
+interface AuthPageProps {
+  onCreateTicket: () => void
+  onViewTickets: () => void
+  onLogout: () => void
+}
+
+export function AuthPage({ onCreateTicket, onViewTickets, onLogout }: AuthPageProps) {
   const dispatch = useAppDispatch()
   const { user, loginStatus, registerStatus, error } = useAppSelector((state) => state.auth)
   const [mode, setMode] = useState<FormMode>('login')
@@ -49,14 +58,9 @@ function App() {
     <main className="auth-page">
       <div className="auth-shell">
         <aside className="brand-panel">
-          <a className="brand" href="/" aria-label="TicketSystem 首页">
-            <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none">
-                <path d="M7 8.5h18a2 2 0 0 1 2 2v3a3 3 0 0 0 0 5v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-5v-3a2 2 0 0 1 2-2Z" />
-                <path d="M16 10.5v2m0 3v2m0 3v1" />
-              </svg>
-            </span>
-            <span>TicketSystem</span>
+          <a className="brand" href="/" aria-label={`${APP_NAME} 首页`}>
+            <BrandMark />
+            <span>{APP_NAME}</span>
           </a>
 
           <div className="brand-copy">
@@ -83,12 +87,7 @@ function App() {
 
         <section className="form-panel" aria-label="账号登录与注册">
           <div className="mobile-brand">
-            <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none">
-                <path d="M7 8.5h18a2 2 0 0 1 2 2v3a3 3 0 0 0 0 5v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-5v-3a2 2 0 0 1 2-2Z" />
-                <path d="M16 10.5v2m0 3v2m0 3v1" />
-              </svg>
-            </span>
+            <BrandMark />
             <span>TicketSystem</span>
           </div>
 
@@ -98,7 +97,13 @@ function App() {
               <span className="form-eyebrow">登录成功</span>
               <h2>欢迎回来，{user.username}</h2>
               <p>你的账号已登录，可以开始使用工单系统。</p>
-              <button className="primary-button" type="button" onClick={() => dispatch(logout())}>
+              <button className="primary-button" type="button" onClick={onCreateTicket}>
+                创建工单 <span aria-hidden="true">→</span>
+              </button>
+              <button className="secondary-button" type="button" onClick={onViewTickets}>
+                查看工单
+              </button>
+              <button className="secondary-button" type="button" onClick={onLogout}>
                 退出登录
               </button>
             </div>
@@ -114,7 +119,7 @@ function App() {
                 <button
                   type="button"
                   aria-pressed={mode === 'login'}
-                  className={mode === 'login' ? 'mode-button active' : 'mode-button'}
+                  className={cn('mode-button', mode === 'login' && 'active')}
                   onClick={() => changeMode('login')}
                   disabled={isBusy}
                 >
@@ -123,7 +128,7 @@ function App() {
                 <button
                   type="button"
                   aria-pressed={mode === 'register'}
-                  className={mode === 'register' ? 'mode-button active' : 'mode-button'}
+                  className={cn('mode-button', mode === 'register' && 'active')}
                   onClick={() => changeMode('register')}
                   disabled={isBusy}
                 >
@@ -235,4 +240,3 @@ function App() {
   )
 }
 
-export default App
