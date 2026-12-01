@@ -41,9 +41,10 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, Time
             timeProvider.GetUtcNow().UtcDateTime,
             exception switch
             {
-                BusinessException => 400,
-                ValidationException => 400,
-                _ => 500
+                BusinessException { ErrorCode: nameof(ErrorCodeEnum.AdminAlreadyExists) } => StatusCodes.Status409Conflict,
+                BusinessException => StatusCodes.Status400BadRequest,
+                ValidationException => StatusCodes.Status400BadRequest,
+                _ => StatusCodes.Status500InternalServerError
             });
 
         httpContext.Response.ContentType = "application/json";
@@ -51,7 +52,9 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, Time
         var (statusCode, errorCode, userMessage) = exception switch
         {
             BusinessException bizEx => (
-                StatusCodes.Status400BadRequest,
+                bizEx.ErrorCode == nameof(ErrorCodeEnum.AdminAlreadyExists)
+                    ? StatusCodes.Status409Conflict
+                    : StatusCodes.Status400BadRequest,
                 bizEx.ErrorCode ?? "BusinessError",
                 bizEx.Message
             ),

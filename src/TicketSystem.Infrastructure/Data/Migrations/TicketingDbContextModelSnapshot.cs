@@ -365,7 +365,9 @@ namespace TicketSystem.Infrastructure.Data.Migrations
 
                     b.HasKey("UserId", "RoleId");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("RoleId")
+                        .IsUnique()
+                        .HasFilter("[RoleId] = 1");
 
                     b.ToTable("UserRoles", (string)null);
                 });

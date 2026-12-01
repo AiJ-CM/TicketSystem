@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using TicketSystem.Application.Auth.Commands.BootstrapAdmin;
 using TicketSystem.Application.Auth.Commands.Register;
 using TicketSystem.Application.Auth.Dtos;
 using TicketSystem.Application.Auth.Queries.GetUser;
@@ -12,6 +13,17 @@ namespace TicketSystem.Api.Controllers;
 [Route("api/[controller]")]
 public class AuthController(IMediator mediator) : ControllerBase
 {
+    [HttpPost("bootstrap-admin")]
+    public async Task<ActionResult<ApiResult<long>>> BootstrapAdmin(BootstrapAdminCommand request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(request, cancellationToken);
+        return CreatedAtAction(
+            actionName: nameof(GetProfile),
+            routeValues: null,
+            value: ApiResult<long>.Success(id, "管理员账号创建成功")
+        );
+    }
+
     [HttpPost("register")]
     public async Task<ActionResult<ApiResult<long>>> Register(RegisterCommand request, CancellationToken cancellationToken)
     {

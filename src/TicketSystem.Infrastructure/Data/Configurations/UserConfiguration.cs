@@ -41,6 +41,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                    {
                        join.ToTable("UserRoles");
                        join.HasKey("UserId", "RoleId");
+                       join.HasIndex("RoleId")
+                           .IsUnique()
+                           .HasFilter("[RoleId] = 1");
                    });
     }
 }

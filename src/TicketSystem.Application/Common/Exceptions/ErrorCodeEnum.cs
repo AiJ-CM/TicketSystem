@@ -13,6 +13,7 @@ public enum ErrorCodeEnum
     UserCodeDuplicate,
     EmailDuplicate,
     LoginFailed,
+    AdminAlreadyExists,
 
     // 工单相关
     TicketNotFound,
