@@ -8,6 +8,8 @@ public class GetUserProfileQueryHandler(ITicketingDbContext context, ICurrentUse
     public async Task<UserProfileDto> Handle(GetUserProfileQuery request, CancellationToken ct)
     {
         var user = await context.Users
+            .Include(u => u.Roles)
+            .ThenInclude(role => role.Permissions)
             .FirstOrDefaultAsync(u => u.Id == currentUser.UserId, ct);
 
         return user is null
