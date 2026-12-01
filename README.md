@@ -159,11 +159,30 @@ Authorization: Bearer <token>
 
 | 方法 | 路径 | 权限 | 用途 |
 |---|---|---|---|
+| `POST` | `/api/auth/bootstrap-admin` | 匿名（一次性） | 初始化首个管理员账号；已存在管理员时拒绝创建 |
 | `POST` | `/api/auth/register` | 匿名 | 用户自行注册，自动分配普通 `User` 角色 |
 | `POST` | `/api/auth/login` | 匿名 | 使用用户名和密码登录，返回 JWT |
 | `GET` | `/api/auth/profile` | 已认证 | 获取当前用户资料 |
 | `POST` | `/api/users` | `user:create` | 管理员创建用户并指定角色 |
 | `PUT` | `/api/users/permissions` | `user:update` | 替换用户的角色集合（用户权限由角色派生） |
+
+#### 初始化管理员
+
+首次部署时，先按照“数据库迁移”一节将迁移应用到目标数据库，再调用 `POST /api/auth/bootstrap-admin` 创建首个管理员。此接口匿名可调用，但只在数据库中尚无关联 `Admin` 角色的用户时创建账号。
+
+请求示例：
+
+```json
+{
+  "username": "admin",
+  "password": "请设置强密码",
+  "email": "admin@example.com"
+}
+```
+
+用户名须为 3–50 个英文字母、数字或下划线；密码须为 8–100 个字符，且包含英文字母和数字；邮箱须为有效格式。密码由服务端使用 BCrypt 哈希后保存。创建成功返回 HTTP 201；管理员已存在时返回 HTTP 409。并发初始化由数据库唯一索引保证最多只有一个用户关联 Admin 角色；接口不会重置已有管理员的密码。
+
+唯一筛选索引当前按 `RoleId = 1` 约束，依赖种子数据中 Admin 角色 ID 为 `1`。若目标数据库已有多个 Admin 角色关联，应用 `EnforceSingleAdmin` 迁移前须先清理重复关联，否则迁移会失败。
 
 登录请求示例：
 
