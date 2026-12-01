@@ -14,6 +14,7 @@ import {
 
 interface TicketListPageProps {
   accessToken: string
+  canCreateTicket: boolean
   creatorId: number
   onHome: () => void
   onCreateTicket: () => void
@@ -58,6 +59,7 @@ function TicketRow({ ticket, onSelect }: { ticket: TicketDto; onSelect: () => vo
 
 export function TicketListPage({
   accessToken,
+  canCreateTicket,
   creatorId,
   onHome,
   onCreateTicket,
@@ -111,9 +113,11 @@ export function TicketListPage({
           <span>{APP_NAME}</span>
         </button>
         <div className="ticket-topbar-actions">
-          <button className="primary-button ticket-create-action" onClick={onCreateTicket} type="button">
-            创建工单 <span aria-hidden="true">+</span>
-          </button>
+          {canCreateTicket && (
+            <button className="primary-button ticket-create-action" onClick={onCreateTicket} type="button">
+              创建工单 <span aria-hidden="true">+</span>
+            </button>
+          )}
           <button className="ticket-link-button" onClick={onLogout} type="button">退出登录</button>
         </div>
       </header>
@@ -163,8 +167,10 @@ export function TicketListPage({
             <div className="ticket-list-state">
               <span className="ticket-empty-icon" aria-hidden="true">□</span>
               <strong>{statusFilter === null ? '还没有工单' : '没有符合条件的工单'}</strong>
-              <p>{statusFilter === null ? '提交一个工单，团队就可以开始协助你。' : '试试切换其他状态筛选。'}</p>
-              {statusFilter === null && (
+              <p>{statusFilter === null
+                ? (canCreateTicket ? '提交一个工单，团队就可以开始协助你。' : '当前没有可查看的工单。')
+                : '试试切换其他状态筛选。'}</p>
+              {statusFilter === null && canCreateTicket && (
                 <button className="primary-button" onClick={onCreateTicket} type="button">创建工单</button>
               )}
             </div>

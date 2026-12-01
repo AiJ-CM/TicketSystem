@@ -11,6 +11,8 @@ type AppPage = 'home' | 'list' | 'create' | 'detail'
 export function AppRouter() {
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
+  const canCreateTicket = user?.permissions.includes('ticket:create') ?? false
+  const canReadTickets = user?.permissions.includes('ticket:read') ?? false
   const [page, setPage] = useState<AppPage>('home')
   const [createBackPage, setCreateBackPage] = useState<'home' | 'list'>('home')
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null)
@@ -22,6 +24,10 @@ export function AppRouter() {
   }
 
   function openCreateTicket(backPage: 'home' | 'list') {
+    if (!canCreateTicket || (backPage === 'list' && !canReadTickets)) {
+      return
+    }
+
     setCreateBackPage(backPage)
     setPage('create')
   }
@@ -31,12 +37,16 @@ export function AppRouter() {
       <AuthPage
         onCreateTicket={() => openCreateTicket('home')}
         onLogout={signOut}
-        onViewTickets={() => setPage('list')}
+        onViewTickets={() => {
+          if (canReadTickets) {
+            setPage('list')
+          }
+        }}
       />
     )
   }
 
-  if (page === 'create') {
+  if (page === 'create' && canCreateTicket) {
     return (
       <CreateTicketPage
         accessToken={user.token}
@@ -46,7 +56,7 @@ export function AppRouter() {
     )
   }
 
-  if (page === 'detail' && selectedTicketId) {
+  if (page === 'detail' && selectedTicketId && canReadTickets) {
     return (
       <TicketDetailPage
         accessToken={user.token}
@@ -58,16 +68,34 @@ export function AppRouter() {
     )
   }
 
+  if (page === 'list' && canReadTickets) {
+    return (
+      <TicketListPage
+        accessToken={user.token}
+        canCreateTicket={canCreateTicket}
+        creatorId={user.id}
+        onCreateTicket={() => openCreateTicket('list')}
+        onHome={() => setPage('home')}
+        onLogout={signOut}
+        onSelectTicket={(id) => {
+          if (!canReadTickets) {
+            return
+          }
+          setSelectedTicketId(id)
+          setPage('detail')
+        }}
+      />
+    )
+  }
+
   return (
-    <TicketListPage
-      accessToken={user.token}
-      creatorId={user.id}
-      onCreateTicket={() => openCreateTicket('list')}
-      onHome={() => setPage('home')}
+    <AuthPage
+      onCreateTicket={() => openCreateTicket('home')}
       onLogout={signOut}
-      onSelectTicket={(id) => {
-        setSelectedTicketId(id)
-        setPage('detail')
+      onViewTickets={() => {
+        if (canReadTickets) {
+          setPage('list')
+        }
       }}
     />
   )

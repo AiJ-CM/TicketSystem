@@ -16,6 +16,8 @@ interface AuthPageProps {
 export function AuthPage({ onCreateTicket, onViewTickets, onLogout }: AuthPageProps) {
   const dispatch = useAppDispatch()
   const { user, loginStatus, registerStatus, error } = useAppSelector((state) => state.auth)
+  const canCreateTicket = user?.permissions.includes('ticket:create') ?? false
+  const canReadTickets = user?.permissions.includes('ticket:read') ?? false
   const [mode, setMode] = useState<FormMode>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -97,12 +99,19 @@ export function AuthPage({ onCreateTicket, onViewTickets, onLogout }: AuthPagePr
               <span className="form-eyebrow">登录成功</span>
               <h2>欢迎回来，{user.username}</h2>
               <p>你的账号已登录，可以开始使用工单系统。</p>
-              <button className="primary-button" type="button" onClick={onCreateTicket}>
-                创建工单 <span aria-hidden="true">→</span>
-              </button>
-              <button className="secondary-button" type="button" onClick={onViewTickets}>
-                查看工单
-              </button>
+              {canCreateTicket && (
+                <button className="primary-button" type="button" onClick={onCreateTicket}>
+                  创建工单 <span aria-hidden="true">→</span>
+                </button>
+              )}
+              {canReadTickets && (
+                <button className="secondary-button" type="button" onClick={onViewTickets}>
+                  查看工单
+                </button>
+              )}
+              {!canCreateTicket && !canReadTickets && (
+                <p>当前账号没有创建或查看工单的权限。</p>
+              )}
               <button className="secondary-button" type="button" onClick={onLogout}>
                 退出登录
               </button>

@@ -13,6 +13,8 @@ export interface AuthUser {
   id: number
   username: string
   token: string
+  roles: string[]
+  permissions: string[]
 }
 
 export type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'
