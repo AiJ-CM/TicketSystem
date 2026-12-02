@@ -38,9 +38,12 @@ public class GetTicketQueryHandlerTests
             .Without(x => x.Comments)
             .Without(x => x.Audits)
             .Create();
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(101);
         var database = new Mock<ITicketingDbContext>();
+        database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 101, Roles = [new Role { RoleName = nameof(UserRole.Admin) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
-        var handler = new GetTicketQueryHandler(database.Object);
+        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
 
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
@@ -62,6 +65,7 @@ public class GetTicketQueryHandlerTests
         var ticket = fixture.Build<Ticket>()
             .With(x => x.Id, 18)
             .With(x => x.Title, "Unassigned ticket")
+            .With(x => x.CreatorId, 18)
             .With(x => x.AssigneeId, (long?)null)
             .With(x => x.Assignee, (User?)null)
             .With(x => x.IsDeleted, false)
@@ -69,9 +73,12 @@ public class GetTicketQueryHandlerTests
             .Without(x => x.Comments)
             .Without(x => x.Audits)
             .Create();
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(18);
         var database = new Mock<ITicketingDbContext>();
+        database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 18, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
-        var handler = new GetTicketQueryHandler(database.Object);
+        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
 
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
@@ -85,14 +92,50 @@ public class GetTicketQueryHandlerTests
     public async Task Handle_Should_Throw_BusinessException_When_Ticket_Does_Not_Exist()
     {
         const long missingTicketId = 404L;
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(99);
         var database = new Mock<ITicketingDbContext>();
+        database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 99, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([]);
-        var handler = new GetTicketQueryHandler(database.Object);
+        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
 
         var act = () => handler.Handle(new GetTicketQuery(missingTicketId), CancellationToken.None);
 
         var exception = await act.Should().ThrowAsync<BusinessException>();
         exception.Which.ErrorCode.Should().Be(ErrorCodeEnum.TicketNotFound.ToString());
         exception.Which.Message.Should().Contain(missingTicketId.ToString());
+    }
+
+    [Fact]
+    public async Task Handle_Should_Hide_Ticket_When_User_Is_Not_Allowed_To_View_It()
+    {
+        var ticket = new Ticket { Id = 21, CreatorId = 101, AssigneeId = 202, IsDeleted = false };
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(303);
+        var database = new Mock<ITicketingDbContext>();
+        database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 303, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
+        database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
+        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+
+        var act = () => handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
+
+        var exception = await act.Should().ThrowAsync<BusinessException>();
+        exception.Which.ErrorCode.Should().Be(ErrorCodeEnum.TicketNotFound.ToString());
+    }
+
+    [Fact]
+    public async Task Handle_Should_Allow_Agent_To_View_Ticket_Assigned_To_Them()
+    {
+        var ticket = new Ticket { Id = 22, CreatorId = 101, AssigneeId = 202, IsDeleted = false };
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(202);
+        var database = new Mock<ITicketingDbContext>();
+        database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 202, Roles = [new Role { RoleName = nameof(UserRole.Agent) }] }]);
+        database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
+        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+
+        var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
+
+        result.Id.Should().Be(ticket.Id);
     }
 }

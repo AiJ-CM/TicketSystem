@@ -54,9 +54,12 @@ public class GetTicketListQueryHandlerTests
             .Without(x => x.Comments)
             .Without(x => x.Audits)
             .Create();
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(31);
         var context = new Mock<ITicketingDbContext>();
+        context.Setup(x => x.Users).ReturnsDbSet([new User { Id = 31, Roles = [new Role { RoleName = nameof(UserRole.Agent) }] }]);
         context.Setup(x => x.Tickets).ReturnsDbSet([otherStatus, matching]);
-        var handler = new GetTicketListQueryHandler(context.Object);
+        var handler = new GetTicketListQueryHandler(context.Object, currentUser.Object);
 
         var result = await handler.Handle(new GetTicketListQuery { PageIndex = 1, PageSize = 10, Status = TicketStatus.InProgress, AssignedTo = 29, CreatedBy = 31 }, CancellationToken.None);
 
@@ -83,9 +86,12 @@ public class GetTicketListQueryHandlerTests
             .Without(x => x.Comments)
             .Without(x => x.Audits)
             .Create();
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(31);
         var context = new Mock<ITicketingDbContext>();
+        context.Setup(x => x.Users).ReturnsDbSet([new User { Id = 31, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         context.Setup(x => x.Tickets).ReturnsDbSet([onlyTicket]);
-        var handler = new GetTicketListQueryHandler(context.Object);
+        var handler = new GetTicketListQueryHandler(context.Object, currentUser.Object);
 
         var result = await handler.Handle(new GetTicketListQuery { PageIndex = 99, PageSize = 20 }, CancellationToken.None);
 
@@ -94,4 +100,62 @@ public class GetTicketListQueryHandlerTests
         result.PageIndex.Should().Be(99);
         result.TotalPages.Should().Be(1);
     }
+
+    [Fact]
+    public async Task Handle_Should_Restrict_Tickets_By_Role_And_Not_Allow_Filters_To_Expand_Access()
+    {
+        const long currentUserId = 50;
+        var tickets = new[]
+        {
+            CreateTicket(1, creatorId: currentUserId, assigneeId: null),
+            CreateTicket(2, creatorId: 60, assigneeId: currentUserId),
+            CreateTicket(3, creatorId: 60, assigneeId: 70)
+        };
+
+        var adminResults = await GetVisibleTicketIds(nameof(UserRole.Admin), tickets, currentUserId);
+        var agentResults = await GetVisibleTicketIds(nameof(UserRole.Agent), tickets, currentUserId);
+        var userResults = await GetVisibleTicketIds(nameof(UserRole.User), tickets, currentUserId);
+
+        adminResults.Should().BeEquivalentTo(new long[] { 1, 2, 3 });
+        agentResults.Should().BeEquivalentTo(new long[] { 1, 2 });
+        userResults.Should().BeEquivalentTo(new long[] { 1 });
+
+        var filteredResults = await GetVisibleTicketIds(
+            nameof(UserRole.User),
+            tickets,
+            currentUserId,
+            new GetTicketListQuery { CreatedBy = 60, AssignedTo = 70 });
+        filteredResults.Should().BeEmpty();
+    }
+
+    private static async Task<long[]> GetVisibleTicketIds(
+        string roleName,
+        Ticket[] tickets,
+        long currentUserId,
+        GetTicketListQuery? query = null)
+    {
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(currentUserId);
+        var context = new Mock<ITicketingDbContext>();
+        context.Setup(database => database.Users).ReturnsDbSet([
+            new User { Id = currentUserId, Roles = [new Role { RoleName = roleName }] }
+        ]);
+        context.Setup(database => database.Tickets).ReturnsDbSet(tickets);
+        var handler = new GetTicketListQueryHandler(context.Object, currentUser.Object);
+
+        var result = await handler.Handle(query ?? new GetTicketListQuery(), CancellationToken.None);
+        return result.Items.Select(ticket => ticket.Id).ToArray();
+    }
+
+    private static Ticket CreateTicket(long id, long creatorId, long? assigneeId) => new Fixture()
+        .Build<Ticket>()
+        .With(ticket => ticket.Id, id)
+        .With(ticket => ticket.CreatorId, creatorId)
+        .With(ticket => ticket.AssigneeId, assigneeId)
+        .With(ticket => ticket.Assignee, (User?)null)
+        .With(ticket => ticket.IsDeleted, false)
+        .Without(ticket => ticket.Creator)
+        .Without(ticket => ticket.Comments)
+        .Without(ticket => ticket.Audits)
+        .Create();
 }
