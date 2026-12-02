@@ -223,6 +223,7 @@ Authorization: Bearer <token>
 | `POST` | `/api/tickets/createTicket` | `ticket:create` | 创建工单 |
 | `GET` | `/api/tickets/{id}` | `ticket:read` | 查询工单详情 |
 | `POST` | `/api/tickets/list` | `ticket:read` | 按条件分页查询工单 |
+| `GET` | `/api/tickets/assignable-users` | `ticket:assign` | 获取拥有 `ticket:update` 权限的有效用户 |
 | `POST` | `/api/tickets/assign` | `ticket:assign` | 指派工单 |
 | `POST` | `/api/tickets/updateStatus` | `ticket:update` | 更新工单状态（受状态机约束） |
 | `POST` | `/api/tickets/submitResolution` | `ticket:update` | 提交解决方案并转为已解决 |

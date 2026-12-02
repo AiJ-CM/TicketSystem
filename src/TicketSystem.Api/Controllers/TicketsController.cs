@@ -10,6 +10,7 @@ using TicketSystem.Application.Tickets.Commands.DeleteTicket;
 using TicketSystem.Application.Tickets.Commands.SubmitResolution;
 using TicketSystem.Application.Tickets.Commands.UpdateStatus;
 using TicketSystem.Application.Tickets.Dtos;
+using TicketSystem.Application.Tickets.Queries.GetAssignableUsers;
 using TicketSystem.Application.Tickets.Queries.GetTicket;
 using TicketSystem.Application.Tickets.Queries.GetTicketList;
 
@@ -35,6 +36,15 @@ public class TicketsController(IMediator mediator) : ControllerBase
         var query = new GetTicketQuery(id);
         var ticketDto = await mediator.Send(query, cancellationToken);
         return ApiResult<TicketDto>.Success(ticketDto);
+    }
+
+    [HttpGet("assignable-users")]
+    [RequirePermission("ticket:assign")]
+    public async Task<ActionResult<ApiResult<IReadOnlyCollection<AssignableUserDto>>>> GetAssignableUsers(
+        CancellationToken cancellationToken)
+    {
+        var users = await mediator.Send(new GetAssignableUsersQuery(), cancellationToken);
+        return ApiResult<IReadOnlyCollection<AssignableUserDto>>.Success(users);
     }
 
     [HttpPost("assign")]
