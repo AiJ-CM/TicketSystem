@@ -18,14 +18,11 @@ public class BootstrapAdminCommandHandler(ITicketingDbContext db, TimeProvider t
         if (await db.Users.AnyAsync(user => user.UserName == request.Username, cancellationToken))
             throw new BusinessException(ExceptionMessages.UsernameAlreadyExists, ErrorCodeEnum.UserCodeDuplicate);
 
-        if (await db.Users.AnyAsync(user => user.Email == request.Email, cancellationToken))
-            throw new BusinessException(ExceptionMessages.EmailAlreadyRegistered, ErrorCodeEnum.EmailDuplicate);
-
         var user = new User
         {
             UserName = request.Username,
             PasswordHash = HashPassword(request.Password),
-            Email = request.Email,
+            Email = string.Empty,
             Role = UserRole.Admin,
             IsActive = true,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime,

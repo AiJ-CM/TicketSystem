@@ -28,11 +28,12 @@ public class BootstrapAdminCommandHandlerTests
         var handler = new BootstrapAdminCommandHandler(db.Object, TimeProvider.System);
 
         var userId = await handler.Handle(
-            new BootstrapAdminCommand("admin", "Password9", "admin@example.com"),
+            new BootstrapAdminCommand("admin", "Password9"),
             CancellationToken.None);
 
         userId.Should().Be(42);
         users.Should().ContainSingle();
+        users[0].Email.Should().BeEmpty();
         users[0].Role.Should().Be(UserRole.Admin);
         users[0].Roles.Should().ContainSingle().Which.Should().BeSameAs(adminRole);
         Verify("Password9", users[0].PasswordHash).Should().BeTrue();
@@ -53,7 +54,7 @@ public class BootstrapAdminCommandHandlerTests
         var handler = new BootstrapAdminCommandHandler(db.Object, TimeProvider.System);
 
         var act = () => handler.Handle(
-            new BootstrapAdminCommand("admin", "Password9", "admin@example.com"),
+            new BootstrapAdminCommand("admin", "Password9"),
             CancellationToken.None);
 
         var exception = await act.Should().ThrowAsync<BusinessException>();
@@ -77,7 +78,7 @@ public class BootstrapAdminCommandHandlerTests
         var handler = new BootstrapAdminCommandHandler(db.Object, TimeProvider.System);
 
         var act = () => handler.Handle(
-            new BootstrapAdminCommand("admin", "Password9", "admin@example.com"),
+            new BootstrapAdminCommand("admin", "Password9"),
             CancellationToken.None);
 
         var exception = await act.Should().ThrowAsync<BusinessException>();

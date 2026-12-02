@@ -18,10 +18,5 @@ public class BootstrapAdminCommandValidator : AbstractValidator<BootstrapAdminCo
             .MaximumLength(100).WithMessage("Password must be at most 100 characters")
             .Matches(@"^(?=.*[A-Za-z])(?=.*\d).+$")
             .WithMessage("Password must contain both letters and numbers");
-
-        RuleFor(command => command.Email)
-            .NotEmpty().WithMessage("Email is required")
-            .EmailAddress().WithMessage("Email address is invalid")
-            .MaximumLength(100).WithMessage("Email must be at most 100 characters");
     }
 }
