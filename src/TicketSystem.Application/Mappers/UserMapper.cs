@@ -11,4 +11,6 @@ public partial class UserMapper
             ? user.DisplayName
             : user.UserName;
     }
+
+    public static string? GetNameOrNull(User? user) => user is null ? null : GetName(user);
 }

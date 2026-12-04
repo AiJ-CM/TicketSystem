@@ -139,4 +139,31 @@ public class GetTicketQueryHandlerTests
 
         result.Id.Should().Be(ticket.Id);
     }
+
+    [Fact]
+    public async Task Handle_Should_Fall_Back_To_Assignee_Username_When_DisplayName_Is_Empty()
+    {
+        var ticket = new Ticket
+        {
+            Id = 23,
+            CreatorId = 101,
+            AssigneeId = 202,
+            Assignee = new User { Id = 202, UserName = "agent_login", DisplayName = string.Empty },
+            IsDeleted = false
+        };
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(101);
+        var database = new Mock<ITicketingDbContext>();
+        database.Setup(context => context.Users).ReturnsDbSet([
+            new User { Id = 101, Roles = [new Role { RoleName = nameof(UserRole.Admin) }] }
+        ]);
+        database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
+        var handler = new GetTicketQueryHandler(
+            database.Object,
+            new TicketAccessPolicy(database.Object, currentUser.Object));
+
+        var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
+
+        result.AssigneeName.Should().Be("agent_login");
+    }
 }
