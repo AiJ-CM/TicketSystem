@@ -1,7 +1,7 @@
-using System.Reflection;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Reflection;
 using TicketSystem.Api.Controllers;
 using TicketSystem.Application.Auth.Dtos;
 using TicketSystem.Application.Auth.Queries.GetUser;

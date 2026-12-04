@@ -1,6 +1,6 @@
 using TicketSystem.Application.Comments.Queries.GetComments;
-using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Common.Exceptions;
+using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Tickets.Services;
 using TicketSystem.Domain.Entities;
 using TicketSystem.Domain.Enums;

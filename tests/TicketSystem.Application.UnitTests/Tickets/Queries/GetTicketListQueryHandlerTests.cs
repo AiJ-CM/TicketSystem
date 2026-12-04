@@ -1,8 +1,8 @@
 ﻿using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Tickets.Queries.GetTicketList;
+using TicketSystem.Application.Tickets.Services;
 using TicketSystem.Domain.Entities;
 using TicketSystem.Domain.Enums;
-using TicketSystem.Application.Tickets.Services;
 
 namespace TicketSystem.Application.UnitTests.Tickets.Queries;
 
