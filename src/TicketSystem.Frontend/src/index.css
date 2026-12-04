@@ -627,11 +627,27 @@ button {
   line-height: 1.7;
 }
 
+.ticket-filter-group {
+  display: flex;
+  gap: 12px;
+}
+
 .ticket-filter {
   display: grid;
   gap: 6px;
   color: #657185;
   font-size: 10px;
+}
+
+.ticket-filter-with-error {
+  display: grid;
+  min-width: 138px;
+  gap: 6px;
+}
+
+.ticket-filter-with-error .ticket-filter,
+.ticket-filter-with-error .ticket-filter select {
+  width: 100%;
 }
 
 .ticket-filter select {
@@ -650,6 +666,55 @@ button {
 .ticket-filter select:focus {
   border-color: #70a79f;
   box-shadow: 0 0 0 3px rgb(112 167 159 / 14%);
+}
+
+.ticket-assignee-filter-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+  color: #b54343;
+}
+
+.ticket-assignee-filter-error button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #477a75;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.ticket-search-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.ticket-search-form input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid #e3e7ec;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #223149;
+  font: inherit;
+  font-size: 11px;
+}
+
+.ticket-search-form input:focus {
+  border-color: #70a79f;
+  box-shadow: 0 0 0 3px rgb(112 167 159 / 14%);
+}
+
+.ticket-search-form .primary-button {
+  min-width: 82px;
+  min-height: 42px;
+  padding: 0 16px;
 }
 
 .ticket-list-summary {
@@ -914,6 +979,87 @@ button {
 
 .ticket-description-panel {
   padding-top: 22px;
+}
+
+.ticket-assign-panel {
+  display: grid;
+  gap: 12px;
+  padding: 22px 0;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.ticket-assign-panel h2 {
+  margin: 0;
+  color: #354359;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ticket-assign-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.ticket-assign-form .field {
+  display: grid;
+  gap: 7px;
+  color: #657185;
+  font-size: 10px;
+}
+
+.ticket-assign-form .field > select {
+  width: 100%;
+  height: 45px;
+  padding: 0 13px;
+  border: 1px solid #e3e7ec;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #223149;
+  font: inherit;
+  font-size: 12px;
+}
+
+.ticket-assign-form .field > select:focus {
+  border-color: #70a79f;
+  box-shadow: 0 0 0 3px rgb(112 167 159 / 14%);
+}
+
+.ticket-assign-form .field > select:disabled {
+  background: #f7f9fa;
+  color: #8993a2;
+}
+
+.ticket-assign-form .primary-button {
+  min-height: 45px;
+  padding: 0 18px;
+}
+
+.ticket-assign-form .primary-button:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+.ticket-assign-error,
+.ticket-assign-success {
+  margin: 0;
+  font-size: 11px;
+}
+
+.ticket-assign-error {
+  color: #b54343;
+}
+
+.ticket-assign-success {
+  color: #477a75;
+}
+
+.ticket-assign-empty {
+  margin: 0;
+  color: #8993a2;
+  font-size: 11px;
 }
 
 .ticket-description-panel h2 {
@@ -1340,6 +1486,15 @@ button {
   .ticket-list-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .ticket-filter-group {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .ticket-filter-with-error {
+    width: 100%;
   }
 
   .ticket-filter,

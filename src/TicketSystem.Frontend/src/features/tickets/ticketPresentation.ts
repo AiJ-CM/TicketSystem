@@ -1,4 +1,4 @@
-import { TicketStatus } from './types'
+import { TicketPriority, TicketStatus } from './types'
 
 export const statusOptions: Array<{ value: TicketStatus; label: string }> = [
   { value: TicketStatus.Open, label: '待分配' },
@@ -7,6 +7,13 @@ export const statusOptions: Array<{ value: TicketStatus; label: string }> = [
   { value: TicketStatus.Resolved, label: '已解决' },
   { value: TicketStatus.Closed, label: '已关闭' },
   { value: TicketStatus.Reopened, label: '已重开' },
+]
+
+export const priorityOptions: Array<{ value: TicketPriority; label: string }> = [
+  { value: TicketPriority.Low, label: '低' },
+  { value: TicketPriority.Medium, label: '普通' },
+  { value: TicketPriority.High, label: '高' },
+  { value: TicketPriority.Urgent, label: '紧急' },
 ]
 
 const statusLabels: Record<string, string> = {

@@ -1,5 +1,11 @@
 import { getJson, getRequestError, isRecord, postJson } from '../../services/apiClient'
-import type { CreateTicketRequest, TicketDto, TicketListRequest, TicketListResponse } from './types'
+import type {
+  AssignableUserDto,
+  CreateTicketRequest,
+  TicketDto,
+  TicketListRequest,
+  TicketListResponse,
+} from './types'
 
 function getResponseData(response: unknown): unknown {
   return isRecord(response) && 'data' in response ? response.data : response
@@ -7,6 +13,11 @@ function getResponseData(response: unknown): unknown {
 
 function isId(value: unknown): value is string | number {
   return (typeof value === 'string' && value.length > 0) || (typeof value === 'number' && Number.isFinite(value))
+}
+
+function isAssignableUserId(value: unknown): value is string | number {
+  const parsedValue = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
+  return typeof parsedValue === 'number' && Number.isSafeInteger(parsedValue) && parsedValue > 0
 }
 
 function isNullableString(value: unknown): value is string | null {
@@ -116,6 +127,58 @@ export async function getTicket(id: string, accessToken: string, signal?: AbortS
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error
     }
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function getAssignableUsers(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AssignableUserDto[]> {
+  try {
+    const response = await getJson('/api/Tickets/assignable-users', accessToken, signal)
+    const data = getResponseData(response)
+    if (!Array.isArray(data)) {
+      throw new Error('服务器返回的处理人列表格式异常，请稍后重试')
+    }
+
+    return data.map((value) => {
+      if (
+        !isRecord(value)
+        || !isAssignableUserId(value.id)
+        || typeof value.userName !== 'string'
+        || !isNullableString(value.displayName)
+      ) {
+        throw new Error('服务器返回的处理人列表格式异常，请稍后重试')
+      }
+
+      return {
+        id: value.id,
+        userName: value.userName,
+        displayName: value.displayName,
+      }
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function assignTicket(
+  ticketId: string,
+  assigneeId: number,
+  accessToken: string,
+): Promise<void> {
+  try {
+    const parsedTicketId = Number(ticketId)
+    if (!Number.isSafeInteger(parsedTicketId) || parsedTicketId <= 0) {
+      throw new Error('工单编号无效，无法指派')
+    }
+
+    await postJson('/api/Tickets/assign', { ticketId: parsedTicketId, assigneeId }, accessToken)
+  } catch (error) {
     throw new Error(getRequestError(error))
   }
 }

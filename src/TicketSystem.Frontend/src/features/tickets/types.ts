@@ -22,11 +22,19 @@ export interface TicketDto {
   assigneeName: string | null
 }
 
+export interface AssignableUserDto {
+  id: number | string
+  userName: string
+  displayName: string | null
+}
+
 export interface TicketListRequest {
   pageIndex: number
   pageSize: number
   status?: TicketStatus
-  createdBy?: number
+  priority?: TicketPriority
+  assignedTo?: number
+  searchKey?: string
 }
 
 export interface TicketListResponse {

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { APP_NAME } from '../../../shared/constants/app'
 import { BrandMark } from '../../../shared/components/BrandMark'
 import { getRequestError } from '../../../services/apiClient'
-import { getTicket } from '../api'
-import type { TicketDto } from '../types'
+import { assignTicket, getAssignableUsers, getTicket } from '../api'
+import type { AssignableUserDto, TicketDto } from '../types'
 import {
   formatTicketDate,
   getPriorityLabel,
@@ -13,6 +13,7 @@ import {
 
 interface TicketDetailPageProps {
   accessToken: string
+  canAssignTicket: boolean
   ticketId: string
   onHome: () => void
   onBack: () => void
@@ -21,15 +22,24 @@ interface TicketDetailPageProps {
 
 export function TicketDetailPage({
   accessToken,
+  canAssignTicket,
   ticketId,
   onHome,
   onBack,
   onLogout,
 }: TicketDetailPageProps) {
   const [ticket, setTicket] = useState<TicketDto | null>(null)
+  const [assignableUsers, setAssignableUsers] = useState<AssignableUserDto[]>([])
+  const [isLoadingAssignableUsers, setIsLoadingAssignableUsers] = useState(canAssignTicket)
+  const [assignableUsersError, setAssignableUsersError] = useState<string | null>(null)
+  const [assignableUsersReloadKey, setAssignableUsersReloadKey] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [assigneeId, setAssigneeId] = useState('')
+  const [isAssigning, setIsAssigning] = useState(false)
+  const [assignError, setAssignError] = useState<string | null>(null)
+  const [assignSuccess, setAssignSuccess] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -51,6 +61,55 @@ export function TicketDetailPage({
 
     return () => controller.abort()
   }, [accessToken, ticketId, reloadKey])
+
+  useEffect(() => {
+    if (!canAssignTicket) {
+      return
+    }
+
+    const controller = new AbortController()
+    setIsLoadingAssignableUsers(true)
+    setAssignableUsersError(null)
+
+    getAssignableUsers(accessToken, controller.signal)
+      .then(setAssignableUsers)
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) {
+          setAssignableUsersError(getRequestError(requestError))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingAssignableUsers(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [accessToken, canAssignTicket, assignableUsersReloadKey])
+
+  async function handleAssign(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const parsedAssigneeId = Number(assigneeId)
+    if (!Number.isSafeInteger(parsedAssigneeId) || parsedAssigneeId <= 0) {
+      setAssignError('请选择有效的处理人')
+      setAssignSuccess(null)
+      return
+    }
+
+    setIsAssigning(true)
+    setAssignError(null)
+    setAssignSuccess(null)
+    try {
+      await assignTicket(ticketId, parsedAssigneeId, accessToken)
+      setAssigneeId('')
+      setAssignSuccess('工单已成功指派')
+      setReloadKey((key) => key + 1)
+    } catch (requestError: unknown) {
+      setAssignError(getRequestError(requestError))
+    } finally {
+      setIsAssigning(false)
+    }
+  }
 
   return (
     <main className="ticket-page">
@@ -122,6 +181,63 @@ export function TicketDetailPage({
                 </div>
               )}
             </div>
+
+            {canAssignTicket && (
+              <section className="ticket-assign-panel" aria-labelledby="ticket-assign-title">
+                <h2 id="ticket-assign-title">指派工单</h2>
+                {assignableUsersError ? (
+                  <div className="ticket-list-error" role="alert">
+                    <p>{assignableUsersError}</p>
+                    <button
+                      className="secondary-button"
+                      onClick={() => setAssignableUsersReloadKey((key) => key + 1)}
+                      type="button"
+                    >
+                      重新加载处理人
+                    </button>
+                  </div>
+                ) : assignableUsers.length === 0 && !isLoadingAssignableUsers ? (
+                  <p className="ticket-assign-empty">暂无可指派的处理人。</p>
+                ) : (
+                  <form className="ticket-assign-form" onSubmit={handleAssign}>
+                    <label className="field">
+                      <span>选择处理人</span>
+                      <select
+                        aria-describedby={assignError ? 'ticket-assign-error' : undefined}
+                        disabled={isLoadingAssignableUsers || isAssigning}
+                        onChange={(event) => {
+                          setAssigneeId(event.target.value)
+                          setAssignError(null)
+                          setAssignSuccess(null)
+                        }}
+                        required
+                        value={assigneeId}
+                      >
+                        <option value="">
+                          {isLoadingAssignableUsers ? '正在加载处理人…' : '请选择处理人'}
+                        </option>
+                        {assignableUsers.map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.displayName && user.displayName !== user.userName
+                              ? `${user.displayName}（${user.userName}）`
+                              : user.userName}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      className="primary-button"
+                      disabled={isAssigning || isLoadingAssignableUsers}
+                      type="submit"
+                    >
+                      {isAssigning ? '正在指派…' : '确认指派'}
+                    </button>
+                  </form>
+                )}
+                {assignError && <p className="ticket-assign-error" id="ticket-assign-error" role="alert">{assignError}</p>}
+                {assignSuccess && <p className="ticket-assign-success" role="status">{assignSuccess}</p>}
+              </section>
+            )}
 
             <section className="ticket-description-panel" aria-labelledby="ticket-description-title">
               <h2 id="ticket-description-title">问题描述</h2>

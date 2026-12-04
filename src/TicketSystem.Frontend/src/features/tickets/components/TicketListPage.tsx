@@ -2,20 +2,27 @@ import { useEffect, useState } from 'react'
 import { APP_NAME } from '../../../shared/constants/app'
 import { BrandMark } from '../../../shared/components/BrandMark'
 import { getRequestError } from '../../../services/apiClient'
-import { getTickets } from '../api'
-import { TicketStatus, type TicketDto, type TicketListResponse } from '../types'
+import { getAssignableUsers, getTickets } from '../api'
+import {
+  TicketPriority,
+  TicketStatus,
+  type AssignableUserDto,
+  type TicketDto,
+  type TicketListResponse,
+} from '../types'
 import {
   formatTicketDate,
   getPriorityLabel,
   getStatusLabel,
   getTypeLabel,
+  priorityOptions,
   statusOptions,
 } from '../ticketPresentation'
 
 interface TicketListPageProps {
   accessToken: string
+  canAssignTicket: boolean
   canCreateTicket: boolean
-  creatorId: number
   onHome: () => void
   onCreateTicket: () => void
   onSelectTicket: (id: string) => void
@@ -59,19 +66,52 @@ function TicketRow({ ticket, onSelect }: { ticket: TicketDto; onSelect: () => vo
 
 export function TicketListPage({
   accessToken,
+  canAssignTicket,
   canCreateTicket,
-  creatorId,
   onHome,
   onCreateTicket,
   onSelectTicket,
   onLogout,
 }: TicketListPageProps) {
+  const [searchInput, setSearchInput] = useState('')
+  const [searchKey, setSearchKey] = useState('')
   const [statusFilter, setStatusFilter] = useState<TicketStatus | null>(null)
+  const [priorityFilter, setPriorityFilter] = useState<TicketPriority | null>(null)
+  const [assigneeFilter, setAssigneeFilter] = useState('')
+  const [assignableUsers, setAssignableUsers] = useState<AssignableUserDto[]>([])
+  const [isLoadingAssignableUsers, setIsLoadingAssignableUsers] = useState(false)
+  const [assignableUsersError, setAssignableUsersError] = useState<string | null>(null)
+  const [assignableUsersReloadKey, setAssignableUsersReloadKey] = useState(0)
   const [pageIndex, setPageIndex] = useState(1)
   const [result, setResult] = useState(emptyResult)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    if (!canAssignTicket) {
+      return
+    }
+
+    const controller = new AbortController()
+    setIsLoadingAssignableUsers(true)
+    setAssignableUsersError(null)
+
+    getAssignableUsers(accessToken, controller.signal)
+      .then(setAssignableUsers)
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) {
+          setAssignableUsersError(getRequestError(requestError))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingAssignableUsers(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [accessToken, assignableUsersReloadKey, canAssignTicket])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -81,8 +121,10 @@ export function TicketListPage({
     getTickets({
       pageIndex,
       pageSize,
-      createdBy: creatorId,
       ...(statusFilter === null ? {} : { status: statusFilter }),
+      ...(priorityFilter === null ? {} : { priority: priorityFilter }),
+      ...(assigneeFilter === '' ? {} : { assignedTo: Number(assigneeFilter) }),
+      ...(searchKey === '' ? {} : { searchKey }),
     }, accessToken, controller.signal)
       .then(setResult)
       .catch((requestError: unknown) => {
@@ -97,11 +139,37 @@ export function TicketListPage({
       })
 
     return () => controller.abort()
-  }, [accessToken, creatorId, pageIndex, statusFilter, reloadKey])
+  }, [accessToken, assigneeFilter, pageIndex, priorityFilter, searchKey, statusFilter, reloadKey])
 
   function changeStatus(value: string) {
     const nextStatus = statusOptions.find((option) => String(option.value) === value)?.value ?? null
     setStatusFilter(nextStatus)
+    setPageIndex(1)
+  }
+
+  function changePriority(value: string) {
+    const nextPriority = priorityOptions.find((option) => String(option.value) === value)?.value ?? null
+    setPriorityFilter(nextPriority)
+    setPageIndex(1)
+  }
+
+  function changeAssignee(value: string) {
+    setAssigneeFilter(value)
+    setPageIndex(1)
+  }
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSearchKey(searchInput.trim())
+    setPageIndex(1)
+  }
+
+  function clearFilters() {
+    setSearchInput('')
+    setSearchKey('')
+    setStatusFilter(null)
+    setPriorityFilter(null)
+    setAssigneeFilter('')
     setPageIndex(1)
   }
 
@@ -126,28 +194,92 @@ export function TicketListPage({
         <div className="ticket-list-heading">
           <div>
             <span className="form-eyebrow">工单中心</span>
-            <h1>我的工单</h1>
-            <p>跟进你提交的工单处理进度。</p>
+            <h1>工单列表</h1>
+            <p>查看工单处理进度。</p>
           </div>
-          <label className="ticket-filter">
-            <span>状态筛选</span>
-            <select
-              aria-label="按工单状态筛选"
-              onChange={(event) => changeStatus(event.target.value)}
-              value={statusFilter === null ? '' : String(statusFilter)}
-            >
-              <option value="">全部状态</option>
-              {statusOptions.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-          </label>
+          <div className="ticket-filter-group">
+            <label className="ticket-filter">
+              <span>状态筛选</span>
+              <select
+                aria-label="按工单状态筛选"
+                onChange={(event) => changeStatus(event.target.value)}
+                value={statusFilter === null ? '' : String(statusFilter)}
+              >
+                <option value="">全部状态</option>
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="ticket-filter">
+              <span>优先级筛选</span>
+              <select
+                aria-label="按工单优先级筛选"
+                onChange={(event) => changePriority(event.target.value)}
+                value={priorityFilter === null ? '' : String(priorityFilter)}
+              >
+                <option value="">全部优先级</option>
+                {priorityOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            {canAssignTicket && (
+              <div className="ticket-filter-with-error">
+                <label className="ticket-filter">
+                  <span>处理人筛选</span>
+                  <select
+                    aria-label="按处理人筛选"
+                    disabled={isLoadingAssignableUsers || assignableUsersError !== null}
+                    onChange={(event) => changeAssignee(event.target.value)}
+                    value={assigneeFilter}
+                  >
+                    <option value="">
+                      {isLoadingAssignableUsers ? '正在加载处理人…' : '全部处理人'}
+                    </option>
+                    {assignableUsers.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.displayName && user.displayName !== user.userName
+                          ? `${user.displayName}（${user.userName}）`
+                          : user.userName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {assignableUsersError && (
+                  <small className="ticket-assignee-filter-error" role="alert">
+                    {assignableUsersError}
+                    <button
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setAssignableUsersReloadKey((key) => key + 1)
+                      }}
+                      type="button"
+                    >
+                      重试
+                    </button>
+                  </small>
+                )}
+              </div>
+            )}
+          </div>
         </div>
+
+        <form className="ticket-search-form" onSubmit={submitSearch} role="search">
+          <input
+            aria-label="搜索工单"
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="输入关键词"
+            type="search"
+            value={searchInput}
+          />
+          <button className="primary-button" type="submit">搜索</button>
+        </form>
 
         <div className="ticket-list-summary">
           <span>{isLoading ? '正在加载工单…' : `共 ${result.totalItems} 个工单`}</span>
-          {statusFilter !== null && (
-            <button className="ticket-clear-filter" onClick={() => changeStatus('')} type="button">
+          {(searchKey !== '' || statusFilter !== null || priorityFilter !== null || assigneeFilter !== '') && (
+            <button className="ticket-clear-filter" onClick={clearFilters} type="button">
               清除筛选
             </button>
           )}
@@ -166,11 +298,15 @@ export function TicketListPage({
           ) : result.items.length === 0 ? (
             <div className="ticket-list-state">
               <span className="ticket-empty-icon" aria-hidden="true">□</span>
-              <strong>{statusFilter === null ? '还没有工单' : '没有符合条件的工单'}</strong>
-              <p>{statusFilter === null
+              <strong>
+                {searchKey === '' && statusFilter === null && priorityFilter === null && assigneeFilter === ''
+                  ? '还没有工单'
+                  : '没有符合条件的工单'}
+              </strong>
+              <p>{searchKey === '' && statusFilter === null && priorityFilter === null && assigneeFilter === ''
                 ? (canCreateTicket ? '提交一个工单，团队就可以开始协助你。' : '当前没有可查看的工单。')
-                : '试试切换其他状态筛选。'}</p>
-              {statusFilter === null && canCreateTicket && (
+                : '试试调整搜索关键词或筛选条件。'}</p>
+              {searchKey === '' && statusFilter === null && priorityFilter === null && assigneeFilter === '' && canCreateTicket && (
                 <button className="primary-button" onClick={onCreateTicket} type="button">创建工单</button>
               )}
             </div>
