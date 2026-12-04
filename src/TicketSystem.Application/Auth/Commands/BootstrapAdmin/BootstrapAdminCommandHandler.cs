@@ -8,7 +8,7 @@ public class BootstrapAdminCommandHandler(ITicketingDbContext db, TimeProvider t
     public async Task<long> Handle(BootstrapAdminCommand request, CancellationToken cancellationToken)
     {
         var adminRole = await db.Roles.FirstOrDefaultAsync(
-            role => role.RoleName == UserRole.Admin.ToString() && !role.IsDeleted,
+            role => role.RoleName == UserRole.Admin.ToString(),
             cancellationToken)
             ?? throw new InvalidOperationException("The Admin role is not configured.");
 

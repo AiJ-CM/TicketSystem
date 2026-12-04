@@ -3,6 +3,7 @@ using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Tickets.Commands.UpdateStatus;
 using TicketSystem.Domain.Entities;
 using TicketSystem.Domain.Enums;
+using TicketSystem.Application.Tickets.Services;
 
 namespace TicketSystem.Application.UnitTests.Tickets.Commands;
 
@@ -23,7 +24,7 @@ public class UpdateTicketStatusCommandHandlerTests
             .Create();
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
-        var handler = new UpdateTicketStatusCommandHandler(context.Object);
+        var handler = new UpdateTicketStatusCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         await handler.Handle(new UpdateTicketStatusCommand(61, TicketStatus.InProgress), CancellationToken.None);
 
@@ -46,7 +47,7 @@ public class UpdateTicketStatusCommandHandlerTests
             .Create();
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
-        var handler = new UpdateTicketStatusCommandHandler(context.Object);
+        var handler = new UpdateTicketStatusCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new UpdateTicketStatusCommand(61, TicketStatus.Open), CancellationToken.None);
 
@@ -60,11 +61,34 @@ public class UpdateTicketStatusCommandHandlerTests
     {
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet(Array.Empty<Ticket>());
-        var handler = new UpdateTicketStatusCommandHandler(context.Object);
+        var handler = new UpdateTicketStatusCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new UpdateTicketStatusCommand(404, TicketStatus.InProgress), CancellationToken.None);
 
         await act.Should().ThrowAsync<BusinessException>().Where(e => e.ErrorCode == ErrorCodeEnum.TicketNotFound.ToString());
         context.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_Should_Reject_Status_Change_For_Ticket_Outside_User_Scope()
+    {
+        var ticket = new Ticket { Id = 61, CreatorId = 12, Status = TicketStatus.Open, IsDeleted = false };
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(42);
+        var context = new Mock<ITicketingDbContext>();
+        context.Setup(database => database.Users).ReturnsDbSet([
+            new User { Id = 42, Roles = [new Role { RoleName = nameof(UserRole.User) }] }
+        ]);
+        context.Setup(database => database.Tickets).ReturnsDbSet([ticket]);
+        var handler = new UpdateTicketStatusCommandHandler(
+            context.Object,
+            new TicketAccessPolicy(context.Object, currentUser.Object));
+
+        var act = () => handler.Handle(new UpdateTicketStatusCommand(61, TicketStatus.InProgress), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessException>()
+            .Where(exception => exception.ErrorCode == ErrorCodeEnum.TicketNotFound.ToString());
+        ticket.Status.Should().Be(TicketStatus.Open);
+        context.Verify(database => database.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

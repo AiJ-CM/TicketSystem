@@ -32,20 +32,7 @@ public class GetAssignableUsersQueryHandlerTests
             qualifiedUser,
             firstUser,
             new User { Id = 3, UserName = "reader", Roles = [readRole] },
-            new User { Id = 4, UserName = "inactive", IsActive = false, Roles = [updateRole] },
-            new User { Id = 5, UserName = "deleted", IsDeleted = true, Roles = [updateRole] },
-            new User
-            {
-                Id = 6,
-                UserName = "deleted-role",
-                Roles = [new Role { IsDeleted = true, Permissions = [updatePermission] }]
-            },
-            new User
-            {
-                Id = 7,
-                UserName = "deleted-permission",
-                Roles = [new Role { Permissions = [new Permission { IsDeleted = true, PermissionCode = "ticket:update" }] }]
-            }
+            new User { Id = 4, UserName = "inactive", IsActive = false, Roles = [updateRole] }
         };
         var db = new Mock<ITicketingDbContext>();
         db.Setup(context => context.Users).ReturnsDbSet(users);

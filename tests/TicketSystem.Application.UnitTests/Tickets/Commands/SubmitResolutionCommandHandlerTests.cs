@@ -23,7 +23,7 @@ public class SubmitResolutionCommandHandlerTests
             .Create();
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
-        var handler = new SubmitResolutionCommandHandler(context.Object);
+        var handler = new SubmitResolutionCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         await handler.Handle(new SubmitResolutionCommand(51, "Resolution details"), CancellationToken.None);
 
@@ -36,7 +36,7 @@ public class SubmitResolutionCommandHandlerTests
     {
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet(Array.Empty<Ticket>());
-        var handler = new SubmitResolutionCommandHandler(context.Object);
+        var handler = new SubmitResolutionCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new SubmitResolutionCommand(404, "Resolution details"), CancellationToken.None);
 
@@ -60,7 +60,7 @@ public class SubmitResolutionCommandHandlerTests
             .Create();
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
-        var handler = new SubmitResolutionCommandHandler(context.Object);
+        var handler = new SubmitResolutionCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new SubmitResolutionCommand(51, "Resolution details"), CancellationToken.None);
 

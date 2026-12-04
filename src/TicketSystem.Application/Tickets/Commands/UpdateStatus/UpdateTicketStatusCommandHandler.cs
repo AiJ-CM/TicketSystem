@@ -2,11 +2,12 @@
 
 namespace TicketSystem.Application.Tickets.Commands.UpdateStatus;
 
-public class UpdateTicketStatusCommandHandler(ITicketingDbContext context) : IRequestHandler<UpdateTicketStatusCommand>
+public class UpdateTicketStatusCommandHandler(ITicketingDbContext context, ITicketAccessPolicy ticketAccessPolicy) : IRequestHandler<UpdateTicketStatusCommand>
 {
     public async Task Handle(UpdateTicketStatusCommand command, CancellationToken cancellationToken)
     {
-        var ticket = await context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, cancellationToken)
+        var visibleTickets = await ticketAccessPolicy.ApplyVisibilityAsync(context.Tickets, cancellationToken);
+        var ticket = await visibleTickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, cancellationToken)
             ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var oldStatus = ticket.Status;

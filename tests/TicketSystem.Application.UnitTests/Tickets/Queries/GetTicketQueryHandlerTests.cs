@@ -3,6 +3,7 @@ using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Tickets.Queries.GetTicket;
 using TicketSystem.Domain.Entities;
 using TicketSystem.Domain.Enums;
+using TicketSystem.Application.Tickets.Services;
 
 namespace TicketSystem.Application.UnitTests.Tickets.Queries;
 
@@ -43,7 +44,7 @@ public class GetTicketQueryHandlerTests
         var database = new Mock<ITicketingDbContext>();
         database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 101, Roles = [new Role { RoleName = nameof(UserRole.Admin) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
-        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+        var handler = new GetTicketQueryHandler(database.Object, new TicketAccessPolicy(database.Object, currentUser.Object));
 
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
@@ -78,7 +79,7 @@ public class GetTicketQueryHandlerTests
         var database = new Mock<ITicketingDbContext>();
         database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 18, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
-        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+        var handler = new GetTicketQueryHandler(database.Object, new TicketAccessPolicy(database.Object, currentUser.Object));
 
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
@@ -97,7 +98,7 @@ public class GetTicketQueryHandlerTests
         var database = new Mock<ITicketingDbContext>();
         database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 99, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([]);
-        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+        var handler = new GetTicketQueryHandler(database.Object, new TicketAccessPolicy(database.Object, currentUser.Object));
 
         var act = () => handler.Handle(new GetTicketQuery(missingTicketId), CancellationToken.None);
 
@@ -115,7 +116,7 @@ public class GetTicketQueryHandlerTests
         var database = new Mock<ITicketingDbContext>();
         database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 303, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
-        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+        var handler = new GetTicketQueryHandler(database.Object, new TicketAccessPolicy(database.Object, currentUser.Object));
 
         var act = () => handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 
@@ -132,7 +133,7 @@ public class GetTicketQueryHandlerTests
         var database = new Mock<ITicketingDbContext>();
         database.Setup(context => context.Users).ReturnsDbSet([new User { Id = 202, Roles = [new Role { RoleName = nameof(UserRole.Agent) }] }]);
         database.Setup(context => context.Tickets).ReturnsDbSet([ticket]);
-        var handler = new GetTicketQueryHandler(database.Object, currentUser.Object);
+        var handler = new GetTicketQueryHandler(database.Object, new TicketAccessPolicy(database.Object, currentUser.Object));
 
         var result = await handler.Handle(new GetTicketQuery(ticket.Id), CancellationToken.None);
 

@@ -31,7 +31,7 @@ public class AssignTicketCommandHandlerTests
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
         context.Setup(x => x.Users).ReturnsDbSet([assignee]);
-        var handler = new AssignTicketCommandHandler(context.Object);
+        var handler = new AssignTicketCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         await handler.Handle(new AssignTicketCommand(17, 29), CancellationToken.None);
 
@@ -54,7 +54,7 @@ public class AssignTicketCommandHandlerTests
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet(Array.Empty<Ticket>());
         context.Setup(x => x.Users).ReturnsDbSet([assignee]);
-        var handler = new AssignTicketCommandHandler(context.Object);
+        var handler = new AssignTicketCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new AssignTicketCommand(404, 29), CancellationToken.None);
 
@@ -86,7 +86,7 @@ public class AssignTicketCommandHandlerTests
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
         context.Setup(x => x.Users).ReturnsDbSet([assignee]);
-        var handler = new AssignTicketCommandHandler(context.Object);
+        var handler = new AssignTicketCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new AssignTicketCommand(17, 29), CancellationToken.None);
 

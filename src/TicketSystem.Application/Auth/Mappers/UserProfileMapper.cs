@@ -18,7 +18,6 @@ public partial class UserProfileMapper
     private static IReadOnlyCollection<string> MapRoles(ICollection<Role> roles)
     {
         return [.. roles
-            .Where(role => !role.IsDeleted)
             .Select(role => role.RoleName)
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
@@ -26,9 +25,7 @@ public partial class UserProfileMapper
     private static IReadOnlyCollection<string> MapPermissions(ICollection<Role> roles)
     {
         return [.. roles
-            .Where(role => !role.IsDeleted)
             .SelectMany(role => role.Permissions)
-            .Where(permission => !permission.IsDeleted)
             .Select(permission => permission.PermissionCode)
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }

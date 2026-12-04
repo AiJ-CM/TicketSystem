@@ -17,5 +17,7 @@ public class TicketingDbContext(DbContextOptions<TicketingDbContext> options) : 
         modelBuilder.Entity<User>().HasQueryFilter(u => !u.IsDeleted);
         modelBuilder.Entity<Ticket>().HasQueryFilter(t => !t.IsDeleted);
         modelBuilder.Entity<TicketComment>().HasQueryFilter(tc => !tc.IsDeleted);
+        modelBuilder.Entity<Role>().HasQueryFilter(role => !role.IsDeleted);
+        modelBuilder.Entity<Permission>().HasQueryFilter(permission => !permission.IsDeleted);
     }
 }

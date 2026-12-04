@@ -2,12 +2,13 @@
 
 namespace TicketSystem.Application.Tickets.Commands.SubmitResolution;
 
-public class SubmitResolutionCommandHandler(ITicketingDbContext context) : IRequestHandler<SubmitResolutionCommand>
+public class SubmitResolutionCommandHandler(ITicketingDbContext context, ITicketAccessPolicy ticketAccessPolicy) : IRequestHandler<SubmitResolutionCommand>
 {
     public async Task Handle(SubmitResolutionCommand command, CancellationToken ct)
     {
-        var ticket = await context.Tickets
-            .FirstOrDefaultAsync(t => t.Id == command.TicketId && !t.IsDeleted, ct)
+        var visibleTickets = await ticketAccessPolicy.ApplyVisibilityAsync(context.Tickets, ct);
+        var ticket = await visibleTickets
+            .FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
             ?? throw new KeyNotFoundException(ExceptionMessages.TicketNotFoundKey);
 
         var oldStatus = ticket.Status;

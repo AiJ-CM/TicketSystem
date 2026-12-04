@@ -2,6 +2,7 @@
 using TicketSystem.Application.Tickets.Queries.GetTicketList;
 using TicketSystem.Domain.Entities;
 using TicketSystem.Domain.Enums;
+using TicketSystem.Application.Tickets.Services;
 
 namespace TicketSystem.Application.UnitTests.Tickets.Queries;
 
@@ -59,7 +60,7 @@ public class GetTicketListQueryHandlerTests
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Users).ReturnsDbSet([new User { Id = 31, Roles = [new Role { RoleName = nameof(UserRole.Agent) }] }]);
         context.Setup(x => x.Tickets).ReturnsDbSet([otherStatus, matching]);
-        var handler = new GetTicketListQueryHandler(context.Object, currentUser.Object);
+        var handler = new GetTicketListQueryHandler(context.Object, new TicketAccessPolicy(context.Object, currentUser.Object));
 
         var result = await handler.Handle(new GetTicketListQuery { PageIndex = 1, PageSize = 10, Status = TicketStatus.InProgress, AssignedTo = 29, CreatedBy = 31 }, CancellationToken.None);
 
@@ -91,7 +92,7 @@ public class GetTicketListQueryHandlerTests
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Users).ReturnsDbSet([new User { Id = 31, Roles = [new Role { RoleName = nameof(UserRole.User) }] }]);
         context.Setup(x => x.Tickets).ReturnsDbSet([onlyTicket]);
-        var handler = new GetTicketListQueryHandler(context.Object, currentUser.Object);
+        var handler = new GetTicketListQueryHandler(context.Object, new TicketAccessPolicy(context.Object, currentUser.Object));
 
         var result = await handler.Handle(new GetTicketListQuery { PageIndex = 99, PageSize = 20 }, CancellationToken.None);
 
@@ -141,7 +142,7 @@ public class GetTicketListQueryHandlerTests
             new User { Id = currentUserId, Roles = [new Role { RoleName = roleName }] }
         ]);
         context.Setup(database => database.Tickets).ReturnsDbSet(tickets);
-        var handler = new GetTicketListQueryHandler(context.Object, currentUser.Object);
+        var handler = new GetTicketListQueryHandler(context.Object, new TicketAccessPolicy(context.Object, currentUser.Object));
 
         var result = await handler.Handle(query ?? new GetTicketListQuery(), CancellationToken.None);
         return result.Items.Select(ticket => ticket.Id).ToArray();

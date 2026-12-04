@@ -12,7 +12,7 @@ public class UpdateUserPermissionsCommandHandler(ITicketingDbContext db)
 
         var roleIds = request.RoleIds.Distinct().ToArray();
         var roles = await db.Roles
-            .Where(role => !role.IsDeleted && roleIds.Contains(role.Id))
+            .Where(role => roleIds.Contains(role.Id))
             .ToListAsync(cancellationToken);
 
         if (roles.Count != roleIds.Length)

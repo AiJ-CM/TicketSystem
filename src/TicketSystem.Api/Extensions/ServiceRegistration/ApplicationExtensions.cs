@@ -1,5 +1,7 @@
 ﻿using FluentValidation;
 using TicketSystem.Application.Common.Behaviors;
+using TicketSystem.Application.Common.Interfaces;
+using TicketSystem.Application.Tickets.Services;
 
 namespace TicketSystem.Api.Extensions.ServiceRegistration;
 
@@ -9,6 +11,7 @@ public static class ApplicationExtensions
     {
         services.AddValidatorsFromAssembly(
             typeof(ValidationBehavior<,>).Assembly);
+        services.AddScoped<ITicketAccessPolicy, TicketAccessPolicy>();
 
         services.AddMediatR(cfg =>
         {

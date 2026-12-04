@@ -1,10 +1,14 @@
 ﻿namespace TicketSystem.Application.Comments.Commands.CreateComment;
 
-public class CreateCommentCommandHandler(ITicketingDbContext context, ICurrentUser currentUser) : IRequestHandler<CreateCommentCommand, long>
+public class CreateCommentCommandHandler(
+    ITicketingDbContext context,
+    ICurrentUser currentUser,
+    ITicketAccessPolicy ticketAccessPolicy) : IRequestHandler<CreateCommentCommand, long>
 {
     public async Task<long> Handle(CreateCommentCommand command, CancellationToken ct)
     {
-        var ticket = await context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
+        var visibleTickets = await ticketAccessPolicy.ApplyVisibilityAsync(context.Tickets, ct);
+        var ticket = await visibleTickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
             ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var comment = new TicketComment

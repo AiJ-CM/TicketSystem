@@ -11,9 +11,8 @@ public class GetAssignableUsersQueryHandler(ITicketingDbContext context)
         CancellationToken cancellationToken)
     {
         var users = await context.Users
-            .Where(user => user.IsActive && !user.IsDeleted && user.Roles.Any(role =>
-                !role.IsDeleted && role.Permissions.Any(permission =>
-                    !permission.IsDeleted && permission.PermissionCode == "ticket:update")))
+            .Where(user => user.IsActive && user.Roles.Any(role =>
+                role.Permissions.Any(permission => permission.PermissionCode == "ticket:update")))
             .OrderBy(user => user.UserName)
             .ToListAsync(cancellationToken);
 

@@ -1,10 +1,11 @@
 ﻿namespace TicketSystem.Application.Tickets.Commands.AssignTicket;
 
-public class AssignTicketCommandHandler(ITicketingDbContext context) : IRequestHandler<AssignTicketCommand>
+public class AssignTicketCommandHandler(ITicketingDbContext context, ITicketAccessPolicy ticketAccessPolicy) : IRequestHandler<AssignTicketCommand>
 {
     public async Task Handle(AssignTicketCommand request, CancellationToken cancellationToken)
     {
-        var ticket = await context.Tickets
+        var visibleTickets = await ticketAccessPolicy.ApplyVisibilityAsync(context.Tickets, cancellationToken);
+        var ticket = await visibleTickets
             .Include(t => t.Assignee)
             .FirstOrDefaultAsync(t => t.Id == request.TicketId, cancellationToken)
             ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);

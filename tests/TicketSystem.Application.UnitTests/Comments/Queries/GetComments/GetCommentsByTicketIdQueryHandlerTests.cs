@@ -1,6 +1,9 @@
 using TicketSystem.Application.Comments.Queries.GetComments;
 using TicketSystem.Application.Common.Interfaces;
+using TicketSystem.Application.Common.Exceptions;
+using TicketSystem.Application.Tickets.Services;
 using TicketSystem.Domain.Entities;
+using TicketSystem.Domain.Enums;
 
 namespace TicketSystem.Application.UnitTests.Comments.Queries.GetComments;
 
@@ -54,8 +57,9 @@ public class GetCommentsByTicketIdQueryHandlerTests
             .Without(x => x.Ticket)
             .Create();
         var db = new Mock<ITicketingDbContext>();
+        db.Setup(x => x.Tickets).ReturnsDbSet([new Ticket { Id = 10 }]);
         db.Setup(x => x.TicketComments).ReturnsDbSet([older, newer, other]);
-        var handler = new GetCommentsByTicketIdQueryHandler(db.Object);
+        var handler = new GetCommentsByTicketIdQueryHandler(db.Object, TicketAccessPolicyMock.AllowAll());
 
         var result = (await handler.Handle(new GetCommentsByTicketIdQuery(10), CancellationToken.None)).ToList();
 
@@ -73,8 +77,9 @@ public class GetCommentsByTicketIdQueryHandlerTests
     public async Task Handle_Should_Return_Empty_When_No_Comments_Exist()
     {
         var db = new Mock<ITicketingDbContext>();
+        db.Setup(x => x.Tickets).ReturnsDbSet([new Ticket { Id = 10 }]);
         db.Setup(x => x.TicketComments).ReturnsDbSet(Array.Empty<TicketComment>());
-        var handler = new GetCommentsByTicketIdQueryHandler(db.Object);
+        var handler = new GetCommentsByTicketIdQueryHandler(db.Object, TicketAccessPolicyMock.AllowAll());
 
         var result = await handler.Handle(new GetCommentsByTicketIdQuery(10), CancellationToken.None);
 
@@ -95,6 +100,7 @@ public class GetCommentsByTicketIdQueryHandlerTests
             .Without(x => x.Roles)
             .Create();
         var db = new Mock<ITicketingDbContext>();
+        db.Setup(x => x.Tickets).ReturnsDbSet([new Ticket { Id = 10 }]);
         db.Setup(x => x.TicketComments).ReturnsDbSet([
             fixture.Build<TicketComment>()
                 .With(x => x.Id, 20)
@@ -106,10 +112,35 @@ public class GetCommentsByTicketIdQueryHandlerTests
                 .Without(x => x.Ticket)
                 .Create()
         ]);
-        var handler = new GetCommentsByTicketIdQueryHandler(db.Object);
+        var handler = new GetCommentsByTicketIdQueryHandler(db.Object, TicketAccessPolicyMock.AllowAll());
 
         var result = await handler.Handle(new GetCommentsByTicketIdQuery(10), CancellationToken.None);
 
         result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_Should_Reject_Comments_For_Ticket_Outside_User_Scope()
+    {
+        const long currentUserId = 42;
+        const long ticketId = 10;
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(user => user.UserId).Returns(currentUserId);
+        var db = new Mock<ITicketingDbContext>();
+        db.Setup(context => context.Users).ReturnsDbSet([
+            new User { Id = currentUserId, Roles = [new Role { RoleName = nameof(UserRole.User) }] }
+        ]);
+        db.Setup(context => context.Tickets).ReturnsDbSet([
+            new Ticket { Id = ticketId, CreatorId = 99, IsDeleted = false }
+        ]);
+        var handler = new GetCommentsByTicketIdQueryHandler(
+            db.Object,
+            new TicketAccessPolicy(db.Object, currentUser.Object));
+
+        var act = () => handler.Handle(new GetCommentsByTicketIdQuery(ticketId), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessException>()
+            .Where(exception => exception.ErrorCode == ErrorCodeEnum.TicketNotFound.ToString());
+        db.VerifyGet(context => context.TicketComments, Times.Never);
     }
 }

@@ -23,20 +23,13 @@ public class GetUserProfileQueryHandlerTests
                     Permissions =
                     [
                         new Permission { PermissionCode = "ticket:read" },
-                        new Permission { PermissionCode = "ticket:create" },
-                        new Permission { PermissionCode = "ticket:deleted", IsDeleted = true }
+                        new Permission { PermissionCode = "ticket:create" }
                     ]
                 },
                 new Role
                 {
                     RoleName = "agent",
                     Permissions = [new Permission { PermissionCode = "ticket:read" }]
-                },
-                new Role
-                {
-                    RoleName = "DeletedRole",
-                    IsDeleted = true,
-                    Permissions = [new Permission { PermissionCode = "ticket:delete" }]
                 }
             ]
         };

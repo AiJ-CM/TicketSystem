@@ -11,7 +11,6 @@ public class DbUserPermissionProvider(ITicketingDbContext db) : IUserPermissionP
             .Where(user => user.Id == userId && user.IsActive)
             .SelectMany(user => user.Roles)
             .SelectMany(role => role.Permissions)
-            .Where(permission => !permission.IsDeleted)
             .Select(permission => permission.PermissionCode)
             .Distinct()
             .ToArrayAsync(cancellationToken);

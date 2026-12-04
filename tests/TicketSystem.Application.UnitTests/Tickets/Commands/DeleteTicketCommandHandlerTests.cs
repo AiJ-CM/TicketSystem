@@ -21,7 +21,7 @@ public class DeleteTicketCommandHandlerTests
             .Create();
         var context = new Mock<ITicketingDbContext>();
         context.Setup(x => x.Tickets).ReturnsDbSet([ticket]);
-        var handler = new DeleteTicketCommandHandler(context.Object);
+        var handler = new DeleteTicketCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         await handler.Handle(new DeleteTicketCommand(41), CancellationToken.None);
 
@@ -32,18 +32,9 @@ public class DeleteTicketCommandHandlerTests
     [Fact]
     public async Task Handle_Should_Reject_Missing_Or_Deleted_Ticket_Without_Save()
     {
-        var fixture = new Fixture();
-        var deleted = fixture.Build<Ticket>()
-            .With(x => x.Id, 41)
-            .With(x => x.IsDeleted, true)
-            .Without(x => x.Creator)
-            .Without(x => x.Assignee)
-            .Without(x => x.Comments)
-            .Without(x => x.Audits)
-            .Create();
         var context = new Mock<ITicketingDbContext>();
-        context.Setup(x => x.Tickets).ReturnsDbSet([deleted]);
-        var handler = new DeleteTicketCommandHandler(context.Object);
+        context.Setup(x => x.Tickets).ReturnsDbSet(Array.Empty<Ticket>());
+        var handler = new DeleteTicketCommandHandler(context.Object, TicketAccessPolicyMock.AllowAll());
 
         var act = () => handler.Handle(new DeleteTicketCommand(41), CancellationToken.None);
 

@@ -2,11 +2,15 @@
 
 namespace TicketSystem.Application.Tickets.Commands.CloseTicket;
 
-public class CloseTicketCommandHandler(ITicketingDbContext context, TimeProvider timeProvider) : IRequestHandler<CloseTicketCommand>
+public class CloseTicketCommandHandler(
+    ITicketingDbContext context,
+    TimeProvider timeProvider,
+    ITicketAccessPolicy ticketAccessPolicy) : IRequestHandler<CloseTicketCommand>
 {
     public async Task Handle(CloseTicketCommand command, CancellationToken ct)
     {
-        var ticket = await context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
+        var visibleTickets = await ticketAccessPolicy.ApplyVisibilityAsync(context.Tickets, ct);
+        var ticket = await visibleTickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, ct)
             ?? throw new BusinessException(ExceptionMessages.TicketNotFound, ErrorCodeEnum.TicketNotFound);
 
         var oldStatus = ticket.Status;
