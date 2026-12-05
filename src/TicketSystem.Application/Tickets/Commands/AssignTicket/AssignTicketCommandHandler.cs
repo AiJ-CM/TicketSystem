@@ -19,6 +19,7 @@ public class AssignTicketCommandHandler(ITicketingDbContext context, ITicketAcce
         }
 
         ticket.AssigneeId = request.AssigneeId;
+        ticket.Status = TicketStatus.InProgress;
 
         await context.SaveChangesAsync(cancellationToken);
     }

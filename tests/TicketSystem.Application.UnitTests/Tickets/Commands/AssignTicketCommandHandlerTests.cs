@@ -2,6 +2,7 @@
 using TicketSystem.Application.Common.Interfaces;
 using TicketSystem.Application.Tickets.Commands.AssignTicket;
 using TicketSystem.Domain.Entities;
+using TicketSystem.Domain.Enums;
 
 namespace TicketSystem.Application.UnitTests.Tickets.Commands;
 
@@ -13,6 +14,7 @@ public class AssignTicketCommandHandlerTests
         var fixture = new Fixture();
         var ticket = fixture.Build<Ticket>()
             .With(x => x.Id, 17)
+            .With(x => x.Status, TicketStatus.Open)
             .With(x => x.AssigneeId, (long?)null)
             .With(x => x.IsDeleted, false)
             .Without(x => x.Creator)
@@ -36,6 +38,7 @@ public class AssignTicketCommandHandlerTests
         await handler.Handle(new AssignTicketCommand(17, 29), CancellationToken.None);
 
         ticket.AssigneeId.Should().Be(29);
+        ticket.Status.Should().Be(TicketStatus.InProgress);
         context.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 

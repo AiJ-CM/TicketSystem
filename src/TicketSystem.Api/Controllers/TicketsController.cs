@@ -72,7 +72,7 @@ public class TicketsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("submitResolution")]
-    [RequirePermission("ticket:update")]
+    [RequirePermission("ticket:resolve")]
     public async Task<ActionResult<ApiResult<object>>> SubmitResolution(SubmitResolutionCommand command, CancellationToken cancellationToken)
     {
         await mediator.Send(command, cancellationToken);

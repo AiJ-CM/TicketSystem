@@ -226,7 +226,7 @@ Authorization: Bearer <token>
 | `GET` | `/api/tickets/assignable-users` | `ticket:assign` | 获取拥有 `ticket:update` 权限的有效用户 |
 | `POST` | `/api/tickets/assign` | `ticket:assign` | 指派工单 |
 | `POST` | `/api/tickets/updateStatus` | `ticket:update` | 更新工单状态（受状态机约束） |
-| `POST` | `/api/tickets/submitResolution` | `ticket:update` | 提交解决方案并转为已解决 |
+| `POST` | `/api/tickets/submitResolution` | `ticket:resolve` | 提交解决方案并转为已解决 |
 | `POST` | `/api/tickets/close` | `ticket:update` | 关闭工单 |
 | `DELETE` | `/api/tickets/{id}` | `ticket:delete` | 删除工单 |
 | `GET` | `/api/tickets/audits/{id}` | `ticket:audit` | 查询工单审计记录 |
@@ -246,7 +246,7 @@ Authorization: Bearer <token>
 
 工单数据范围由服务端统一按当前用户角色限制：`Admin` 可访问全部工单；`Agent` 可访问自己创建或指派给自己的工单；`User` 仅可访问自己创建的工单。该范围适用于工单列表、详情、评论、审计记录及相关变更操作。请求中的 `assignedTo`、`searchKey` 等筛选条件只能进一步缩小结果，不能扩大可访问范围。无权访问的工单按不存在处理。
 
-指派请求示例：`{"ticketId": 10, "assigneeId": 20}`。状态更新请求示例：`{"ticketId": 10, "newStatus": 2}`。提交解决方案请求示例：`{"ticketId": 10, "resolutionNote": "问题已修复"}`。
+指派请求示例：`{"ticketId": 10, "assigneeId": 20}`。状态更新请求示例：`{"ticketId": 10, "newStatus": 2}`。提交解决方案请求示例：`{"ticketId": 10}`。
 
 ### 评论
 
@@ -301,7 +301,7 @@ Authorization: Bearer <token>
 
 系统通过 `UserRoles` 和 `RolePermissions` 关联用户、角色及权限。接口上的 `[RequirePermission]` 会从用户当前角色查询权限码，授权结果缓存最多 60 秒；更改角色后，缓存过期前权限可能仍使用旧值。
 
-默认 RBAC 种子数据包含以下权限：`ticket:create`、`ticket:read`、`ticket:update`、`ticket:assign`、`ticket:delete`、`ticket:audit`、`comment:create`、`comment:read`、`user:create`、`user:update`。`Admin` 默认拥有全部权限；`Agent` 和 `User` 只获得种子迁移明确关联的权限。请不要仅凭角色名称推断权限，以数据库关联为准。
+默认 RBAC 种子数据包含以下权限：`ticket:create`、`ticket:read`、`ticket:update`、`ticket:resolve`、`ticket:assign`、`ticket:delete`、`ticket:audit`、`comment:create`、`comment:read`、`user:create`、`user:update`。`Admin` 默认拥有全部权限；`Agent` 获得工单处理相关权限（包括 `ticket:resolve`），`User` 只获得种子迁移明确关联的基础权限。请不要仅凭角色名称推断权限，以数据库关联为准。
 
 ## 注意事项
 

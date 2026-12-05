@@ -70,6 +70,6 @@ public static class TicketStatusTransition
     {
         return Rules.TryGetValue(from, out var targets)
             ? targets
-            : FrozenSet<TicketStatus>.Empty;
+            : [];
     }
 }
