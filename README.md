@@ -242,9 +242,9 @@ Authorization: Bearer <token>
 }
 ```
 
-状态、类型和优先级请求字段为枚举数值；其数值含义见下文。列表查询是 POST 请求，支持以下字段：`pageIndex`（默认 1）、`pageSize`（默认 20，最大 100）、`status`、`assignedTo`、`createdBy`。列表按创建时间倒序返回 `items`、`totalItems`、`pageIndex`、`pageSize` 和 `totalPages`。
+状态、类型和优先级请求字段为枚举数值；其数值含义见下文。列表查询是 POST 请求，支持以下字段：`pageIndex`（默认 1）、`pageSize`（默认 20，最大 100）、`status`、`priority`、`assignedTo` 和 `searchKey`（在创建者、标题、描述中进行包含匹配）。列表按创建时间倒序返回 `items`、`totalItems`、`pageIndex`、`pageSize` 和 `totalPages`。
 
-工单数据范围由服务端统一按当前用户角色限制：`Admin` 可访问全部工单；`Agent` 可访问自己创建或指派给自己的工单；`User` 仅可访问自己创建的工单。该范围适用于工单列表、详情、评论、审计记录及相关变更操作。请求中的 `createdBy`、`assignedTo` 等筛选条件只能进一步缩小结果，不能扩大可访问范围。无权访问的工单按不存在处理。
+工单数据范围由服务端统一按当前用户角色限制：`Admin` 可访问全部工单；`Agent` 可访问自己创建或指派给自己的工单；`User` 仅可访问自己创建的工单。该范围适用于工单列表、详情、评论、审计记录及相关变更操作。请求中的 `assignedTo`、`searchKey` 等筛选条件只能进一步缩小结果，不能扩大可访问范围。无权访问的工单按不存在处理。
 
 指派请求示例：`{"ticketId": 10, "assigneeId": 20}`。状态更新请求示例：`{"ticketId": 10, "newStatus": 2}`。提交解决方案请求示例：`{"ticketId": 10, "resolutionNote": "问题已修复"}`。
 

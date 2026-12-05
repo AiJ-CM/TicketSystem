@@ -20,6 +20,8 @@ public static class UseCustomStatusCodePagesExtensions
             var statusCode = (int)context.HttpContext.Response.StatusCode;
             var (code, message) = statusCode switch
             {
+                401 => ("Unauthorized", "未授权访问，请先登录"),
+                403 => ("Forbidden", "无权限访问该资源"),
                 404 => ("NotFound", "请求的资源不存在"),
                 405 => ("MethodNotAllowed", "请求方法不被允许"),
                 _ => throw new Exception(ExceptionMessages.UnhandledStatusCode)

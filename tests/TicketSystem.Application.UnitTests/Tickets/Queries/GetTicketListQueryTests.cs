@@ -14,14 +14,14 @@ public class GetTicketListQueryTests
             PageSize = 15,
             Status = TicketStatus.InProgress,
             AssignedTo = 29,
-            CreatedBy = 31
+            SearchKey = "password"
         };
 
         query.PageIndex.Should().Be(3);
         query.PageSize.Should().Be(15);
         query.Status.Should().Be(TicketStatus.InProgress);
         query.AssignedTo.Should().Be(29);
-        query.CreatedBy.Should().Be(31);
+        query.SearchKey.Should().Be("password");
     }
 
     [Fact]
@@ -33,6 +33,6 @@ public class GetTicketListQueryTests
         query.PageSize.Should().Be(20);
         query.Status.Should().BeNull();
         query.AssignedTo.Should().BeNull();
-        query.CreatedBy.Should().BeNull();
+        query.SearchKey.Should().BeNull();
     }
 }

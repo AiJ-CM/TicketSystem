@@ -20,13 +20,21 @@ public class GetTicketListQueryHandler(ITicketingDbContext context, ITicketAcces
         {
             query = query.Where(t => t.Status == request.Status.Value);
         }
+        if (request.Priority.HasValue)
+        {
+            query = query.Where(t => t.Priority == request.Priority.Value);
+        }
         if (request.AssignedTo.HasValue)
         {
             query = query.Where(t => t.AssigneeId == request.AssignedTo.Value);
         }
-        if (request.CreatedBy.HasValue)
+        if (!string.IsNullOrWhiteSpace(request.SearchKey))
         {
-            query = query.Where(t => t.CreatorId == request.CreatedBy.Value);
+            var searchKey = request.SearchKey.Trim();
+            query = query.Where(t =>
+                t.CreatedBy.Contains(searchKey)
+                || t.Title.Contains(searchKey)
+                || t.Description.Contains(searchKey));
         }
 
         var totalItems = await query.CountAsync(cancellationToken);

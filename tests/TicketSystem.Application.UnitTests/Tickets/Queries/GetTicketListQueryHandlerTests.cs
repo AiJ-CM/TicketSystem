@@ -62,7 +62,7 @@ public class GetTicketListQueryHandlerTests
         context.Setup(x => x.Tickets).ReturnsDbSet([otherStatus, matching]);
         var handler = new GetTicketListQueryHandler(context.Object, new TicketAccessPolicy(context.Object, currentUser.Object));
 
-        var result = await handler.Handle(new GetTicketListQuery { PageIndex = 1, PageSize = 10, Status = TicketStatus.InProgress, AssignedTo = 29, CreatedBy = 31 }, CancellationToken.None);
+        var result = await handler.Handle(new GetTicketListQuery { PageIndex = 1, PageSize = 10, Status = TicketStatus.InProgress, AssignedTo = 29 }, CancellationToken.None);
 
         result.TotalItems.Should().Be(1);
         result.TotalPages.Should().Be(1);
@@ -125,8 +125,59 @@ public class GetTicketListQueryHandlerTests
             nameof(UserRole.User),
             tickets,
             currentUserId,
-            new GetTicketListQuery { CreatedBy = 60, AssignedTo = 70 });
+            new GetTicketListQuery { AssignedTo = 70 });
         filteredResults.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_Should_Filter_Tickets_By_CreatedBy_Title_And_Description_Substrings()
+    {
+        const long currentUserId = 50;
+        var createdByMatch = CreateTicket(1, creatorId: currentUserId, assigneeId: null);
+        createdByMatch.CreatedBy = "alice";
+        createdByMatch.Title = "Password reset";
+        createdByMatch.Description = "Cannot access account";
+        var titleMatch = CreateTicket(2, creatorId: currentUserId, assigneeId: null);
+        titleMatch.CreatedBy = "bob";
+        titleMatch.Title = "Login failure";
+        titleMatch.Description = "Payment issue";
+        var descriptionMatch = CreateTicket(3, creatorId: currentUserId, assigneeId: null);
+        descriptionMatch.CreatedBy = "charlie";
+        descriptionMatch.Title = "Network outage";
+        descriptionMatch.Description = "Cannot access files";
+        var tickets = new[] { createdByMatch, titleMatch, descriptionMatch };
+
+        var createdByResults = await GetVisibleTicketIds(
+            nameof(UserRole.Admin), tickets, currentUserId,
+            new GetTicketListQuery { SearchKey = "lic" });
+        var titleResults = await GetVisibleTicketIds(
+            nameof(UserRole.Admin), tickets, currentUserId,
+            new GetTicketListQuery { SearchKey = "ogin" });
+        var descriptionResults = await GetVisibleTicketIds(
+            nameof(UserRole.Admin), tickets, currentUserId,
+            new GetTicketListQuery { SearchKey = "access" });
+
+        createdByResults.Should().Equal(1);
+        titleResults.Should().Equal(2);
+        descriptionResults.Should().BeEquivalentTo(new long[] { 1, 3 });
+    }
+
+    [Fact]
+    public async Task Handle_Should_Filter_Tickets_By_Priority()
+    {
+        const long currentUserId = 50;
+        var lowPriority = CreateTicket(1, creatorId: currentUserId, assigneeId: null);
+        lowPriority.Priority = TicketPriority.Low;
+        var urgentPriority = CreateTicket(2, creatorId: currentUserId, assigneeId: null);
+        urgentPriority.Priority = TicketPriority.Urgent;
+
+        var result = await GetVisibleTicketIds(
+            nameof(UserRole.Admin),
+            [lowPriority, urgentPriority],
+            currentUserId,
+            new GetTicketListQuery { Priority = TicketPriority.Urgent });
+
+        result.Should().Equal(2);
     }
 
     private static async Task<long[]> GetVisibleTicketIds(
@@ -145,7 +196,7 @@ public class GetTicketListQueryHandlerTests
         var handler = new GetTicketListQueryHandler(context.Object, new TicketAccessPolicy(context.Object, currentUser.Object));
 
         var result = await handler.Handle(query ?? new GetTicketListQuery(), CancellationToken.None);
-        return result.Items.Select(ticket => ticket.Id).ToArray();
+        return [.. result.Items.Select(ticket => ticket.Id)];
     }
 
     private static Ticket CreateTicket(long id, long creatorId, long? assigneeId) => new Fixture()

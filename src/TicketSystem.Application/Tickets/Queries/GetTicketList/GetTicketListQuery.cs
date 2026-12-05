@@ -11,7 +11,9 @@ public class GetTicketListQuery : IRequest<PagedList<TicketDto>>
 
     public TicketStatus? Status { get; set; }
 
+    public TicketPriority? Priority { get; set; }
+
     public long? AssignedTo { get; set; }
 
-    public long? CreatedBy { get; set; }
+    public string? SearchKey { get; set; }
 }
