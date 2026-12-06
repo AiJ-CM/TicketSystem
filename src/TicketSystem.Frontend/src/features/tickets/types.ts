@@ -28,6 +28,16 @@ export interface AssignableUserDto {
   displayName: string | null
 }
 
+export interface TicketCommentDto {
+  id: number | string
+  commenterId: number | string
+  commenterName: string
+  content: string
+  isInternal: boolean
+  createdAt: string
+  createdBy: string
+}
+
 export interface TicketListRequest {
   pageIndex: number
   pageSize: number

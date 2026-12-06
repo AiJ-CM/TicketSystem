@@ -1220,6 +1220,121 @@ button {
   padding-top: 22px;
 }
 
+.ticket-comments-panel {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+}
+
+.ticket-comments-panel > h2 {
+  margin: 0;
+  color: #354359;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ticket-comment-form {
+  display: grid;
+  gap: 12px;
+}
+
+.ticket-comment-form .field {
+  display: grid;
+  gap: 8px;
+  color: #657185;
+  font-size: 10px;
+}
+
+.ticket-comment-form textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  padding: 12px 13px;
+  border: 1px solid #e3e7ec;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #354359;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ticket-comment-form textarea:focus {
+  border-color: #85aaa4;
+  box-shadow: 0 0 0 3px rgb(112 167 159 / 12%);
+}
+
+.ticket-comment-submit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.ticket-comment-submit .primary-button {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.ticket-comment-submit p {
+  margin: 0 auto 0 0;
+}
+
+.ticket-comment-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ticket-comment {
+  padding: 13px 15px;
+  border: 1px solid #edf0f3;
+  border-radius: 9px;
+  background: #fbfcfc;
+}
+
+.ticket-comment-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+}
+
+.ticket-comment-header strong {
+  color: #354359;
+  font-size: 11px;
+}
+
+.ticket-comment-header time {
+  color: #929cab;
+  font-size: 10px;
+}
+
+.ticket-comment-internal {
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: #fff3e7;
+  color: #a76424;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.ticket-comment > p {
+  margin: 9px 0 0;
+  color: #657185;
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ticket-comment-empty {
+  margin: 0;
+  color: #929cab;
+  font-size: 11px;
+}
+
 .ticket-assign-panel {
   display: grid;
   gap: 12px;

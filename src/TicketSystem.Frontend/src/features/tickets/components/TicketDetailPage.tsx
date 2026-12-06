@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { APP_NAME } from '../../../shared/constants/app'
 import { BrandMark } from '../../../shared/components/BrandMark'
 import { getRequestError } from '../../../services/apiClient'
 import {
   assignTicket,
   closeTicket,
+  createTicketComment,
   getAssignableUsers,
   getTicket,
+  getTicketComments,
   updateTicketStatus,
 } from '../api'
-import { TicketStatus, type AssignableUserDto, type TicketDto } from '../types'
+import { TicketStatus, type AssignableUserDto, type TicketCommentDto, type TicketDto } from '../types'
 import {
   formatTicketDate,
   getPriorityLabel,
@@ -20,6 +22,8 @@ import {
 interface TicketDetailPageProps {
   accessToken: string
   canAssignTicket: boolean
+  canCreateComment: boolean
+  canReadComments: boolean
   canUpdateTicket: boolean
   currentUserId: number
   ticketId: string
@@ -31,6 +35,8 @@ interface TicketDetailPageProps {
 export function TicketDetailPage({
   accessToken,
   canAssignTicket,
+  canCreateComment,
+  canReadComments,
   canUpdateTicket,
   currentUserId,
   ticketId,
@@ -39,6 +45,14 @@ export function TicketDetailPage({
   onLogout,
 }: TicketDetailPageProps) {
   const [ticket, setTicket] = useState<TicketDto | null>(null)
+  const [comments, setComments] = useState<TicketCommentDto[]>([])
+  const [isLoadingComments, setIsLoadingComments] = useState(canReadComments)
+  const [commentsError, setCommentsError] = useState<string | null>(null)
+  const [commentsReloadKey, setCommentsReloadKey] = useState(0)
+  const [commentContent, setCommentContent] = useState('')
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false)
+  const [commentError, setCommentError] = useState<string | null>(null)
+  const [commentSuccess, setCommentSuccess] = useState<string | null>(null)
   const [assignableUsers, setAssignableUsers] = useState<AssignableUserDto[]>([])
   const [isLoadingAssignableUsers, setIsLoadingAssignableUsers] = useState(canAssignTicket)
   const [assignableUsersError, setAssignableUsersError] = useState<string | null>(null)
@@ -82,6 +96,32 @@ export function TicketDetailPage({
   }, [accessToken, ticketId, reloadKey])
 
   useEffect(() => {
+    if (!canReadComments) {
+      setIsLoadingComments(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setIsLoadingComments(true)
+    setCommentsError(null)
+
+    getTicketComments(ticketId, accessToken, controller.signal)
+      .then(setComments)
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) {
+          setCommentsError(getRequestError(requestError))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingComments(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [accessToken, canReadComments, commentsReloadKey, ticketId])
+
+  useEffect(() => {
     if (!canAssignTicket) {
       return
     }
@@ -105,6 +145,32 @@ export function TicketDetailPage({
 
     return () => controller.abort()
   }, [accessToken, canAssignTicket, assignableUsersReloadKey])
+
+  async function handleSubmitComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const content = commentContent.trim()
+    if (!content) {
+      setCommentError('评论内容不能为空')
+      setCommentSuccess(null)
+      return
+    }
+
+    setIsSubmittingComment(true)
+    setCommentError(null)
+    setCommentSuccess(null)
+    try {
+      await createTicketComment(ticketId, content, accessToken)
+      setCommentContent('')
+      setCommentSuccess('评论已发布')
+      if (canReadComments) {
+        setCommentsReloadKey((key) => key + 1)
+      }
+    } catch (requestError: unknown) {
+      setCommentError(getRequestError(requestError))
+    } finally {
+      setIsSubmittingComment(false)
+    }
+  }
 
   async function handleAssign(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -358,6 +424,69 @@ export function TicketDetailPage({
               <h2 id="ticket-description-title">问题描述</h2>
               <p>{ticket.description}</p>
             </section>
+
+            {(canReadComments || canCreateComment) && (
+              <section className="ticket-comments-panel" aria-labelledby="ticket-comments-title">
+                <h2 id="ticket-comments-title">评论</h2>
+                {canCreateComment && (
+                  <form className="ticket-comment-form" onSubmit={(event) => void handleSubmitComment(event)}>
+                    <label className="field" htmlFor="ticket-comment-content">
+                      <span>添加评论</span>
+                      <textarea
+                        id="ticket-comment-content"
+                        maxLength={2000}
+                        onChange={(event) => {
+                          setCommentContent(event.target.value)
+                          setCommentError(null)
+                          setCommentSuccess(null)
+                        }}
+                        placeholder="写下评论内容…"
+                        required
+                        value={commentContent}
+                      />
+                    </label>
+                    <div className="ticket-comment-submit">
+                      {commentError && <p className="ticket-assign-error" role="alert">{commentError}</p>}
+                      {commentSuccess && <p className="ticket-assign-success" role="status">{commentSuccess}</p>}
+                      <button className="primary-button" disabled={isSubmittingComment} type="submit">
+                        {isSubmittingComment ? '正在发布…' : '发表评论'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+                {canReadComments && (
+                  <div className="ticket-comment-list">
+                    {isLoadingComments ? (
+                      <div className="ticket-list-state" role="status">正在加载评论…</div>
+                    ) : commentsError ? (
+                      <div className="ticket-list-state ticket-list-error" role="alert">
+                        <p>{commentsError}</p>
+                        <button
+                          className="secondary-button"
+                          onClick={() => setCommentsReloadKey((key) => key + 1)}
+                          type="button"
+                        >
+                          重新加载评论
+                        </button>
+                      </div>
+                    ) : comments.length === 0 ? (
+                      <p className="ticket-comment-empty">暂无评论。</p>
+                    ) : (
+                      comments.map((comment) => (
+                        <article className="ticket-comment" key={comment.id}>
+                          <header className="ticket-comment-header">
+                            <strong>{comment.commenterName || comment.createdBy}</strong>
+                            <time dateTime={comment.createdAt}>{formatTicketDate(comment.createdAt)}</time>
+                            {comment.isInternal && <span className="ticket-comment-internal">内部</span>}
+                          </header>
+                          <p>{comment.content}</p>
+                        </article>
+                      ))
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
           </>
         ) : null}
       </section>

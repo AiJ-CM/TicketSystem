@@ -21,6 +21,8 @@ export function AppRouter() {
   const canUpdateUsers = user?.permissions.includes('user:update') ?? false
   const canAssignTicket = user?.permissions.includes('ticket:assign') ?? false
   const canUpdateTicket = user?.permissions.includes('ticket:update') ?? false
+  const canCreateComment = user?.permissions.includes('comment:create') ?? false
+  const canReadComments = user?.permissions.includes('comment:read') ?? false
   const [page, setPage] = useState<AppPage>('home')
   const [createBackPage, setCreateBackPage] = useState<'home' | 'list'>('home')
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null)
@@ -83,6 +85,8 @@ export function AppRouter() {
       <TicketDetailPage
         accessToken={user.token}
         canAssignTicket={canAssignTicket}
+        canCreateComment={canCreateComment}
+        canReadComments={canReadComments}
         canUpdateTicket={canUpdateTicket}
         currentUserId={user.id}
         onBack={() => setPage('list')}

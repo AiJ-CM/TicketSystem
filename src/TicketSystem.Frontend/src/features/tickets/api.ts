@@ -2,6 +2,7 @@ import { getJson, getRequestError, isRecord, postJson } from '../../services/api
 import type {
   AssignableUserDto,
   CreateTicketRequest,
+  TicketCommentDto,
   TicketDto,
   TicketListRequest,
   TicketListResponse,
@@ -16,9 +17,42 @@ function isId(value: unknown): value is string | number {
   return (typeof value === 'string' && value.length > 0) || (typeof value === 'number' && Number.isFinite(value))
 }
 
+function isPositiveInt64(value: unknown): value is string | number {
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value > 0
+  }
+
+  return typeof value === 'string' && /^\d+$/.test(value) && BigInt(value) > 0n
+}
+
 function isAssignableUserId(value: unknown): value is string | number {
   const parsedValue = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
   return typeof parsedValue === 'number' && Number.isSafeInteger(parsedValue) && parsedValue > 0
+}
+
+function parseTicketComment(value: unknown): TicketCommentDto {
+  if (
+    !isRecord(value)
+    || !isPositiveInt64(value.id)
+    || !isPositiveInt64(value.commenterId)
+    || typeof value.commenterName !== 'string'
+    || typeof value.content !== 'string'
+    || typeof value.isInternal !== 'boolean'
+    || typeof value.createdAt !== 'string'
+    || typeof value.createdBy !== 'string'
+  ) {
+    throw new Error('服务器返回的评论格式异常，请稍后重试')
+  }
+
+  return {
+    id: value.id,
+    commenterId: value.commenterId,
+    commenterName: value.commenterName,
+    content: value.content,
+    isInternal: value.isInternal,
+    createdAt: value.createdAt,
+    createdBy: value.createdBy,
+  }
 }
 
 function isNullableString(value: unknown): value is string | null {
@@ -128,6 +162,52 @@ export async function getTicket(id: string, accessToken: string, signal?: AbortS
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error
     }
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function getTicketComments(
+  ticketId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<TicketCommentDto[]> {
+  try {
+    if (!/^\d+$/.test(ticketId) || BigInt(ticketId) <= 0n) {
+      throw new Error('工单编号无效，无法加载评论')
+    }
+
+    const response = await getJson(`/api/TicketComments/${encodeURIComponent(ticketId)}`, accessToken, signal)
+    const data = getResponseData(response)
+    if (!Array.isArray(data)) {
+      throw new Error('服务器返回的评论列表格式异常，请稍后重试')
+    }
+
+    return data.map(parseTicketComment)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function createTicketComment(
+  ticketId: string,
+  content: string,
+  accessToken: string,
+): Promise<void> {
+  try {
+    const parsedTicketId = Number(ticketId)
+    if (!Number.isSafeInteger(parsedTicketId) || parsedTicketId <= 0) {
+      throw new Error('工单编号无效，无法创建评论')
+    }
+
+    await postJson('/api/TicketComments', {
+      ticketId: parsedTicketId,
+      content,
+      isInternal: false,
+    }, accessToken)
+  } catch (error) {
     throw new Error(getRequestError(error))
   }
 }
