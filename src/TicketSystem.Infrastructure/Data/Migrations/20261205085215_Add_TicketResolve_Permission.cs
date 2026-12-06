@@ -21,7 +21,6 @@ public partial class Add_TicketResolve_Permission : Migration
             values: new object[,]
             {
                 { 1, 11 },
-                { 2, 11 },
                 { 3, 11 }
             });
 

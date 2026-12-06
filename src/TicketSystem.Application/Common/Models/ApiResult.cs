@@ -21,4 +21,8 @@ public class ApiResult<T>
         => new() { Code = 400, Message = message, Data = default, RequestId = requestId };
 }
 
-public class ApiResult : ApiResult<object> { }
+public class ApiResult : ApiResult<object>
+{
+    public static ApiResult Success()
+        => new() { Code = 200, Message = "操作成功" };
+}
