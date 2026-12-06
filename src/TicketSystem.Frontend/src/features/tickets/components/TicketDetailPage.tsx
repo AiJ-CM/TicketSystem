@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react'
 import { APP_NAME } from '../../../shared/constants/app'
 import { BrandMark } from '../../../shared/components/BrandMark'
 import { getRequestError } from '../../../services/apiClient'
-import { assignTicket, getAssignableUsers, getTicket } from '../api'
-import type { AssignableUserDto, TicketDto } from '../types'
+import {
+  assignTicket,
+  closeTicket,
+  getAssignableUsers,
+  getTicket,
+  updateTicketStatus,
+} from '../api'
+import { TicketStatus, type AssignableUserDto, type TicketDto } from '../types'
 import {
   formatTicketDate,
   getPriorityLabel,
@@ -14,6 +20,8 @@ import {
 interface TicketDetailPageProps {
   accessToken: string
   canAssignTicket: boolean
+  canUpdateTicket: boolean
+  currentUserId: number
   ticketId: string
   onHome: () => void
   onBack: () => void
@@ -23,6 +31,8 @@ interface TicketDetailPageProps {
 export function TicketDetailPage({
   accessToken,
   canAssignTicket,
+  canUpdateTicket,
+  currentUserId,
   ticketId,
   onHome,
   onBack,
@@ -40,6 +50,15 @@ export function TicketDetailPage({
   const [isAssigning, setIsAssigning] = useState(false)
   const [assignError, setAssignError] = useState<string | null>(null)
   const [assignSuccess, setAssignSuccess] = useState<string | null>(null)
+  const [isCompleting, setIsCompleting] = useState(false)
+  const [completeError, setCompleteError] = useState<string | null>(null)
+  const [completeSuccess, setCompleteSuccess] = useState<string | null>(null)
+  const [isReopening, setIsReopening] = useState(false)
+  const [reopenError, setReopenError] = useState<string | null>(null)
+  const [reopenSuccess, setReopenSuccess] = useState<string | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
+  const [closeError, setCloseError] = useState<string | null>(null)
+  const [closeSuccess, setCloseSuccess] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -108,6 +127,51 @@ export function TicketDetailPage({
       setAssignError(getRequestError(requestError))
     } finally {
       setIsAssigning(false)
+    }
+  }
+
+  async function handleComplete() {
+    setIsCompleting(true)
+    setCompleteError(null)
+    setCompleteSuccess(null)
+    try {
+      await updateTicketStatus(ticketId, TicketStatus.PendingUser, accessToken)
+      setCompleteSuccess('工单已完成，并已转为等待回复')
+      setReloadKey((key) => key + 1)
+    } catch (requestError: unknown) {
+      setCompleteError(getRequestError(requestError))
+    } finally {
+      setIsCompleting(false)
+    }
+  }
+
+  async function handleReopen() {
+    setIsReopening(true)
+    setReopenError(null)
+    setReopenSuccess(null)
+    try {
+      await updateTicketStatus(ticketId, TicketStatus.Reopened, accessToken)
+      setReopenSuccess('工单已重新打开')
+      setReloadKey((key) => key + 1)
+    } catch (requestError: unknown) {
+      setReopenError(getRequestError(requestError))
+    } finally {
+      setIsReopening(false)
+    }
+  }
+
+  async function handleCloseTicket() {
+    setIsClosing(true)
+    setCloseError(null)
+    setCloseSuccess(null)
+    try {
+      await closeTicket(ticketId, accessToken)
+      setCloseSuccess('工单已关闭')
+      setReloadKey((key) => key + 1)
+    } catch (requestError: unknown) {
+      setCloseError(getRequestError(requestError))
+    } finally {
+      setIsClosing(false)
     }
   }
 
@@ -181,6 +245,57 @@ export function TicketDetailPage({
                 </div>
               )}
             </div>
+
+            {canUpdateTicket && ticket.status.toLowerCase() === 'resolved' && (
+              <section className="ticket-assign-panel" aria-labelledby="ticket-reopen-title">
+                <h2 id="ticket-reopen-title">重新打开工单</h2>
+                <button
+                  className="secondary-button"
+                  disabled={isReopening}
+                  onClick={handleReopen}
+                  type="button"
+                >
+                  {isReopening ? '正在重新打开…' : '重新打开'}
+                </button>
+                {reopenError && <p className="ticket-assign-error" role="alert">{reopenError}</p>}
+                {reopenSuccess && <p className="ticket-assign-success" role="status">{reopenSuccess}</p>}
+              </section>
+            )}
+
+            {canUpdateTicket
+              && String(ticket.assigneeId) === String(currentUserId)
+              && ['open', 'inprogress'].includes(ticket.status.toLowerCase()) && (
+                <section className="ticket-assign-panel" aria-labelledby="ticket-complete-title">
+                  <h2 id="ticket-complete-title">工单处理</h2>
+                  <button
+                    className="primary-button"
+                    disabled={isCompleting}
+                    onClick={handleComplete}
+                    type="button"
+                  >
+                    {isCompleting ? '正在更新…' : '完成'}
+                  </button>
+                  {completeError && <p className="ticket-assign-error" role="alert">{completeError}</p>}
+                  {completeSuccess && <p className="ticket-assign-success" role="status">{completeSuccess}</p>}
+                </section>
+              )}
+
+            {canUpdateTicket
+              && ['open', 'inprogress', 'pendinguser', 'resolved'].includes(ticket.status.toLowerCase()) && (
+              <section className="ticket-assign-panel" aria-labelledby="ticket-close-title">
+                <h2 id="ticket-close-title">关闭工单</h2>
+                <button
+                  className="secondary-button"
+                  disabled={isClosing}
+                  onClick={handleCloseTicket}
+                  type="button"
+                >
+                  {isClosing ? '正在关闭…' : '关闭工单'}
+                </button>
+                {closeError && <p className="ticket-assign-error" role="alert">{closeError}</p>}
+                {closeSuccess && <p className="ticket-assign-success" role="status">{closeSuccess}</p>}
+              </section>
+            )}
 
             {canAssignTicket && (
               <section className="ticket-assign-panel" aria-labelledby="ticket-assign-title">

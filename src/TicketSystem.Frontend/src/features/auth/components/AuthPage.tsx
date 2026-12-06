@@ -10,14 +10,17 @@ type FormMode = 'login' | 'register'
 interface AuthPageProps {
   onCreateTicket: () => void
   onViewTickets: () => void
+  onViewUsers: () => void
   onLogout: () => void
 }
 
-export function AuthPage({ onCreateTicket, onViewTickets, onLogout }: AuthPageProps) {
+export function AuthPage({ onCreateTicket, onViewTickets, onViewUsers, onLogout }: AuthPageProps) {
   const dispatch = useAppDispatch()
   const { user, loginStatus, registerStatus, error } = useAppSelector((state) => state.auth)
   const canCreateTicket = user?.permissions.includes('ticket:create') ?? false
   const canReadTickets = user?.permissions.includes('ticket:read') ?? false
+  const canReadUsers = user?.permissions.includes('user:read') ?? false
+  const canCreateUsers = user?.permissions.includes('user:create') ?? false
   const [mode, setMode] = useState<FormMode>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -109,8 +112,13 @@ export function AuthPage({ onCreateTicket, onViewTickets, onLogout }: AuthPagePr
                   查看工单
                 </button>
               )}
-              {!canCreateTicket && !canReadTickets && (
-                <p>当前账号没有创建或查看工单的权限。</p>
+              {(canReadUsers || canCreateUsers) && (
+                <button className="secondary-button" type="button" onClick={onViewUsers}>
+                  用户管理
+                </button>
+              )}
+              {!canCreateTicket && !canReadTickets && !canReadUsers && !canCreateUsers && (
+                <p>当前账号没有可用功能的权限。</p>
               )}
               <button className="secondary-button" type="button" onClick={onLogout}>
                 退出登录

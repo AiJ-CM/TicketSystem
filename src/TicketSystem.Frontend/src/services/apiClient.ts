@@ -1,3 +1,5 @@
+export const AUTH_SESSION_EXPIRED_EVENT = 'auth:session-expired'
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -24,7 +26,7 @@ export async function getJson(
     signal,
   })
 
-  return readResponse(response)
+  return readResponse(response, accessToken)
 }
 
 export async function postJson(
@@ -40,11 +42,31 @@ export async function postJson(
     signal,
   })
 
-  return readResponse(response)
+  return readResponse(response, accessToken)
 }
 
-async function readResponse(response: Response): Promise<unknown> {
+export async function putJson(
+  url: string,
+  payload: unknown,
+  accessToken?: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: getHeaders(accessToken, true),
+    body: JSON.stringify(payload),
+    signal,
+  })
+
+  return readResponse(response, accessToken)
+}
+
+async function readResponse(response: Response, accessToken?: string): Promise<unknown> {
   const responseText = await response.text()
+  if (response.status === 401 && accessToken && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT))
+  }
+
   let body: unknown = null
 
   if (responseText) {

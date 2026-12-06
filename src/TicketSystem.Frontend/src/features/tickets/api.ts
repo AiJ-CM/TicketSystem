@@ -5,6 +5,7 @@ import type {
   TicketDto,
   TicketListRequest,
   TicketListResponse,
+  TicketStatus,
 } from './types'
 
 function getResponseData(response: unknown): unknown {
@@ -178,6 +179,39 @@ export async function assignTicket(
     }
 
     await postJson('/api/Tickets/assign', { ticketId: parsedTicketId, assigneeId }, accessToken)
+  } catch (error) {
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function updateTicketStatus(
+  ticketId: string,
+  newStatus: TicketStatus,
+  accessToken: string,
+): Promise<void> {
+  try {
+    const parsedTicketId = Number(ticketId)
+    if (!Number.isSafeInteger(parsedTicketId) || parsedTicketId <= 0) {
+      throw new Error('工单编号无效，无法更新状态')
+    }
+
+    await postJson('/api/Tickets/updateStatus', { ticketId: parsedTicketId, newStatus }, accessToken)
+  } catch (error) {
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function closeTicket(
+  ticketId: string,
+  accessToken: string,
+): Promise<void> {
+  try {
+    const parsedTicketId = Number(ticketId)
+    if (!Number.isSafeInteger(parsedTicketId) || parsedTicketId <= 0) {
+      throw new Error('工单编号无效，无法关闭')
+    }
+
+    await postJson('/api/Tickets/close', { ticketId: parsedTicketId }, accessToken)
   } catch (error) {
     throw new Error(getRequestError(error))
   }
