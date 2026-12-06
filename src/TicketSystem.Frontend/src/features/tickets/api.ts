@@ -2,6 +2,7 @@ import { getJson, getRequestError, isRecord, postJson } from '../../services/api
 import type {
   AssignableUserDto,
   CreateTicketRequest,
+  TicketAuditDto,
   TicketCommentDto,
   TicketDto,
   TicketListRequest,
@@ -57,6 +58,37 @@ function parseTicketComment(value: unknown): TicketCommentDto {
 
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string'
+}
+
+function parseTicketAudit(value: unknown): TicketAuditDto {
+  if (
+    !isRecord(value)
+    || !isPositiveInt64(value.id)
+    || !isPositiveInt64(value.ticketId)
+    || !isPositiveInt64(value.operatorId)
+    || typeof value.ticketTitle !== 'string'
+    || typeof value.operatorName !== 'string'
+    || typeof value.action !== 'string'
+    || !isNullableString(value.oldValue)
+    || !isNullableString(value.newValue)
+    || !isNullableString(value.businessNote)
+    || typeof value.createdAt !== 'string'
+  ) {
+    throw new Error('服务器返回的审计记录格式异常，请稍后重试')
+  }
+
+  return {
+    id: value.id,
+    ticketId: value.ticketId,
+    operatorId: value.operatorId,
+    ticketTitle: value.ticketTitle,
+    operatorName: value.operatorName,
+    action: value.action,
+    oldValue: value.oldValue,
+    newValue: value.newValue,
+    businessNote: value.businessNote,
+    createdAt: value.createdAt,
+  }
 }
 
 function parseTicket(value: unknown): TicketDto {
@@ -183,6 +215,31 @@ export async function getTicketComments(
     }
 
     return data.map(parseTicketComment)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+    throw new Error(getRequestError(error))
+  }
+}
+
+export async function getTicketAudits(
+  ticketId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<TicketAuditDto[]> {
+  try {
+    if (!/^\d+$/.test(ticketId) || BigInt(ticketId) <= 0n) {
+      throw new Error('工单编号无效，无法加载审计记录')
+    }
+
+    const response = await getJson(`/api/Tickets/audits/${encodeURIComponent(ticketId)}`, accessToken, signal)
+    const data = getResponseData(response)
+    if (!Array.isArray(data)) {
+      throw new Error('服务器返回的审计记录列表格式异常，请稍后重试')
+    }
+
+    return data.map(parseTicketAudit)
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error

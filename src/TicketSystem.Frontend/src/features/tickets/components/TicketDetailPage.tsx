@@ -7,11 +7,18 @@ import {
   closeTicket,
   createTicketComment,
   getAssignableUsers,
+  getTicketAudits,
   getTicket,
   getTicketComments,
   updateTicketStatus,
 } from '../api'
-import { TicketStatus, type AssignableUserDto, type TicketCommentDto, type TicketDto } from '../types'
+import {
+  TicketStatus,
+  type AssignableUserDto,
+  type TicketAuditDto,
+  type TicketCommentDto,
+  type TicketDto,
+} from '../types'
 import {
   formatTicketDate,
   getPriorityLabel,
@@ -25,6 +32,7 @@ interface TicketDetailPageProps {
   canCreateComment: boolean
   canReadComments: boolean
   canUpdateTicket: boolean
+  canViewAudit: boolean
   currentUserId: number
   ticketId: string
   onHome: () => void
@@ -38,6 +46,7 @@ export function TicketDetailPage({
   canCreateComment,
   canReadComments,
   canUpdateTicket,
+  canViewAudit,
   currentUserId,
   ticketId,
   onHome,
@@ -53,6 +62,10 @@ export function TicketDetailPage({
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
   const [commentError, setCommentError] = useState<string | null>(null)
   const [commentSuccess, setCommentSuccess] = useState<string | null>(null)
+  const [audits, setAudits] = useState<TicketAuditDto[]>([])
+  const [isLoadingAudits, setIsLoadingAudits] = useState(canViewAudit)
+  const [auditsError, setAuditsError] = useState<string | null>(null)
+  const [auditsReloadKey, setAuditsReloadKey] = useState(0)
   const [assignableUsers, setAssignableUsers] = useState<AssignableUserDto[]>([])
   const [isLoadingAssignableUsers, setIsLoadingAssignableUsers] = useState(canAssignTicket)
   const [assignableUsersError, setAssignableUsersError] = useState<string | null>(null)
@@ -120,6 +133,32 @@ export function TicketDetailPage({
 
     return () => controller.abort()
   }, [accessToken, canReadComments, commentsReloadKey, ticketId])
+
+  useEffect(() => {
+    if (!canViewAudit) {
+      setIsLoadingAudits(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setIsLoadingAudits(true)
+    setAuditsError(null)
+
+    getTicketAudits(ticketId, accessToken, controller.signal)
+      .then(setAudits)
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) {
+          setAuditsError(getRequestError(requestError))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingAudits(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [accessToken, auditsReloadKey, canViewAudit, ticketId])
 
   useEffect(() => {
     if (!canAssignTicket) {
@@ -483,6 +522,48 @@ export function TicketDetailPage({
                         </article>
                       ))
                     )}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {canViewAudit && (
+              <section className="ticket-audit-panel" aria-labelledby="ticket-audit-title">
+                <h2 id="ticket-audit-title">审计记录</h2>
+                {isLoadingAudits ? (
+                  <div className="ticket-list-state" role="status">正在加载审计记录…</div>
+                ) : auditsError ? (
+                  <div className="ticket-list-state ticket-list-error" role="alert">
+                    <p>{auditsError}</p>
+                    <button
+                      className="secondary-button"
+                      onClick={() => setAuditsReloadKey((key) => key + 1)}
+                      type="button"
+                    >
+                      重新加载审计记录
+                    </button>
+                  </div>
+                ) : audits.length === 0 ? (
+                  <p className="ticket-audit-empty">暂无审计记录。</p>
+                ) : (
+                  <div className="ticket-audit-list">
+                    {audits.map((audit) => (
+                      <article className="ticket-audit" key={audit.id}>
+                        <header className="ticket-audit-header">
+                          <strong>{audit.action}</strong>
+                          <span>{audit.operatorName}</span>
+                          <time dateTime={audit.createdAt}>{formatTicketDate(audit.createdAt)}</time>
+                        </header>
+                        {audit.businessNote && <p className="ticket-audit-note">{audit.businessNote}</p>}
+                        {(audit.oldValue !== null || audit.newValue !== null) && (
+                          <div className="ticket-audit-change">
+                            <span>{audit.oldValue ?? '—'}</span>
+                            <span aria-hidden="true">→</span>
+                            <span>{audit.newValue ?? '—'}</span>
+                          </div>
+                        )}
+                      </article>
+                    ))}
                   </div>
                 )}
               </section>
