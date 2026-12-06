@@ -38,6 +38,19 @@ export interface TicketCommentDto {
   createdBy: string
 }
 
+export interface TicketAuditDto {
+  id: number | string
+  ticketId: number | string
+  operatorId: number | string
+  ticketTitle: string
+  operatorName: string
+  action: string
+  oldValue: string | null
+  newValue: string | null
+  businessNote: string | null
+  createdAt: string
+}
+
 export interface TicketListRequest {
   pageIndex: number
   pageSize: number

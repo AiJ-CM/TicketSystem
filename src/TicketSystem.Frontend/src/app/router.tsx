@@ -21,6 +21,7 @@ export function AppRouter() {
   const canUpdateUsers = user?.permissions.includes('user:update') ?? false
   const canAssignTicket = user?.permissions.includes('ticket:assign') ?? false
   const canUpdateTicket = user?.permissions.includes('ticket:update') ?? false
+  const canViewTicketAudit = user?.permissions.includes('ticket:audit') ?? false
   const canCreateComment = user?.permissions.includes('comment:create') ?? false
   const canReadComments = user?.permissions.includes('comment:read') ?? false
   const [page, setPage] = useState<AppPage>('home')
@@ -88,6 +89,7 @@ export function AppRouter() {
         canCreateComment={canCreateComment}
         canReadComments={canReadComments}
         canUpdateTicket={canUpdateTicket}
+        canViewAudit={canViewTicketAudit}
         currentUserId={user.id}
         onBack={() => setPage('list')}
         onHome={() => setPage('home')}
